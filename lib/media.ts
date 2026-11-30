@@ -10,6 +10,14 @@ export function isViewableImage(att: Pick<AttachmentResponse, "contentType" | "m
   return type.startsWith("image/") && !type.includes("svg");
 }
 
+/** A video the chat can play in place (the browser may still lack the codec: see onError in MessageBubble). */
+export function isPlayableVideo(att: Pick<AttachmentResponse, "contentType" | "mimeType" | "filename" | "fileName">): boolean {
+  const type = (att.contentType ?? att.mimeType ?? "").toLowerCase();
+  if (type.startsWith("video/")) return true;
+  const name = (att.filename ?? att.fileName ?? "").toLowerCase();
+  return (type === "" || type === "application/octet-stream") && /\.(mp4|m4v|mov|webm)$/.test(name);
+}
+
 /**
  * Link that saves the file instead of opening it. The API is on another origin, where
  * browsers ignore the `download` attribute, so the server is asked to send it as an attachment.

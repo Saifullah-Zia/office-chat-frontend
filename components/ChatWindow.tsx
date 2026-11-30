@@ -630,9 +630,15 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
   }, [conversationId, text, setDraft]);
 
   const MAX_FILES = 10;
+  const MAX_FILE_MB = 100; // same as spring.servlet.multipart.max-file-size on the server
   const addFiles = (files: FileList | File[] | null) => {
     if (!files || files.length === 0) return;
-    setSelectedFiles((prev) => [...prev, ...Array.from(files)].slice(0, MAX_FILES));
+    const all = Array.from(files);
+    const ok = all.filter((f) => f.size <= MAX_FILE_MB * 1024 * 1024);
+    if (ok.length < all.length) {
+      showToast(`Files over ${MAX_FILE_MB} MB can't be sent. For a long video, trim it or share a link instead.`);
+    }
+    if (ok.length) setSelectedFiles((prev) => [...prev, ...ok].slice(0, MAX_FILES));
   };
 
   // Handle Send Message — each file becomes its own message; the text rides on the first one.

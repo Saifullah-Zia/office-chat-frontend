@@ -15,7 +15,7 @@ import MessageInfoModal from "./MessageInfoModal";
 import ReportModal from "./ReportModal";
 import ImageViewer, { ViewerImage } from "./ImageViewer";
 import LinkPreviewCard, { firstUrl } from "./LinkPreviewCard";
-import { apiUrl, downloadHref, isViewableImage, saveFile } from "@/lib/media";
+import { apiUrl, downloadHref, isPlayableVideo, isViewableImage, saveFile } from "@/lib/media";
 import { apiPost, apiPut, apiDelete, apiErrorMessage } from "@/lib/api";
 import { aiEnabled, preferredLanguage } from "@/lib/ai";
 import { showToast } from "@/lib/toast";
@@ -186,6 +186,8 @@ export default function MessageBubble({ message, isMine, onReply, onOpenThread, 
     setEditText(message.content);
     setIsEditing(true);
   }
+  // Videos the browser couldn't play (e.g. iPhone HEVC on Windows): shown as a downloadable file instead.
+  const [unplayable, setUnplayable] = useState<Set<number>>(() => new Set());
   const [previewDoc, setPreviewDoc] = useState<{ url: string; name: string; isImage?: boolean; isPdf?: boolean } | null>(null);
 
   const userRole = useStore((s) => s.userRole);
@@ -249,7 +251,7 @@ export default function MessageBubble({ message, isMine, onReply, onOpenThread, 
   const audioAttachment = message.attachments?.find(
     (a) =>
       (a.contentType ?? a.mimeType ?? "").startsWith("audio/") ||
-      (a.filename ?? a.fileName ?? "").endsWith(".webm") ||
+      ((a.filename ?? a.fileName ?? "").endsWith(".webm") && !(a.contentType ?? a.mimeType ?? "").startsWith("video/")) ||
       (a.filename ?? a.fileName ?? "").endsWith(".mp3") ||
       (a.filename ?? a.fileName ?? "").endsWith(".ogg"),
   );
@@ -478,6 +480,34 @@ export default function MessageBubble({ message, isMine, onReply, onOpenThread, 
               const downloadUrl = apiUrl(att.downloadUrl);
               const name = att.filename ?? att.fileName ?? att.originalName ?? "File";
               const bytes = att.size ?? att.fileSize ?? 0;
+
+              if (isPlayableVideo(att) && !unplayable.has(att.id)) {
+                return (
+                  <div key={att.id} className="vid-preview-box">
+                    <video
+                      src={downloadUrl}
+                      className="vid-preview"
+                      controls
+                      playsInline
+                      preload="metadata"
+                      onError={() => setUnplayable((prev) => new Set(prev).add(att.id))}
+                    />
+                    <div className="vid-meta">
+                      <span className="vid-name" title={name}>{name}</span>
+                      <span className="vid-size">{formatFileSize(bytes)}</span>
+                      <a
+                        href={downloadHref(downloadUrl)}
+                        download={name}
+                        className="vid-dl"
+                        onClick={(e) => { e.preventDefault(); e.stopPropagation(); void saveFile(downloadUrl, name); }}
+                        title="Download video"
+                      >
+                        <Download size={15} />
+                      </a>
+                    </div>
+                  </div>
+                );
+              }
 
               return isImage ? (
                 <div
@@ -922,6 +952,19 @@ export default function MessageBubble({ message, isMine, onReply, onOpenThread, 
           border: 1px solid var(--border); display: block;
         }
         .img-preview { width: 100%; height: auto; max-height: 240px; object-fit: cover; display: block; }
+        .vid-preview-box {
+          width: min(320px, 70vw); border-radius: 12px; overflow: hidden;
+          border: 1px solid var(--border); background: #000;
+        }
+        .vid-preview { width: 100%; max-height: 360px; display: block; background: #000; }
+        .vid-meta {
+          display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.6rem;
+          background: var(--bg-primary); color: var(--text-primary); font-size: 0.75rem;
+        }
+        .vid-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .vid-size { color: var(--text-muted); flex-shrink: 0; }
+        .vid-dl { color: var(--text-muted); display: inline-flex; flex-shrink: 0; }
+        .vid-dl:hover { color: var(--text-primary); }
 
         .file-card {
           display: flex; align-items: center; gap: 0.75rem;
