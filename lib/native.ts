@@ -20,6 +20,8 @@ interface AndroidBridge {
   openAppInfo?(): void;
   /** The phone's lock screen is up (a call answered from it is shown on top). App 1.4+. */
   isDeviceLocked?(): boolean;
+  /** Call sound on the loudspeaker (true) or earpiece (false). App 1.9+. */
+  setSpeaker?(speaker: boolean): void;
 }
 
 interface OfficeChatPlugin {
@@ -133,6 +135,15 @@ export async function openNativeBattery(): Promise<void> {
 /** Answered from the lock screen and not unlocked yet: the call is shown over the lock screen. */
 export function isNativeDeviceLocked(): boolean {
   try { return !!bridge()?.isDeviceLocked?.(); } catch { return false; }
+}
+
+/** The Android app can switch call sound between earpiece and loudspeaker (app 1.9+). */
+export function canSetNativeSpeaker(): boolean {
+  try { return typeof bridge()?.setSpeaker === "function"; } catch { return false; }
+}
+
+export function setNativeSpeaker(speaker: boolean): void {
+  try { bridge()?.setSpeaker?.(speaker); } catch {}
 }
 
 export function openNativeAppInfo(): void {

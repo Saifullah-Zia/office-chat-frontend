@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Mic, MicOff, Video, VideoOff, PhoneOff, Monitor, MonitorOff, Users, Settings2, WifiOff, Minimize2, Maximize2, Hand, MessageSquare, Maximize, Minimize } from "lucide-react";
+import { Mic, MicOff, Video, VideoOff, PhoneOff, Monitor, MonitorOff, Users, Settings2, WifiOff, Minimize2, Maximize2, Hand, MessageSquare, Maximize, Minimize, Volume2, Ear } from "lucide-react";
 import CallChatPanel from "./CallChatPanel";
-import { isNativeApp, isNativeDeviceLocked } from "@/lib/native";
+import { canSetNativeSpeaker, isNativeApp, isNativeDeviceLocked, setNativeSpeaker } from "@/lib/native";
 import { useStore } from "@/lib/store";
 import { getUser } from "@/lib/auth";
 import DeviceSettings from "./DeviceSettings";
@@ -216,6 +216,17 @@ export default function CallWindow({
   const isVideo = activeCall.callType === "VIDEO";
   const statusLabel = getStatusLabel(activeCall, participants.length);
   const canShare = typeof navigator !== "undefined" && !!navigator.mediaDevices?.getDisplayMedia;
+  // Android app: earpiece for voice calls, loudspeaker for video, like WhatsApp; the button switches.
+  const [canSpeaker] = useState(canSetNativeSpeaker);
+  const [speakerOn, setSpeakerOn] = useState(isVideo);
+  const connected = activeCall.connectionState === "connected";
+  useEffect(() => {
+    if (!canSpeaker || !connected) return;
+    setNativeSpeaker(speakerOn);
+    // The WebView re-picks the loudspeaker when the other side's sound starts: apply once more after it.
+    const again = setTimeout(() => setNativeSpeaker(speakerOn), 1500);
+    return () => clearTimeout(again);
+  }, [canSpeaker, connected, speakerOn]);
   const showLocalVideo = !!localStream && !isCamOff;
   const presenting = screenShares[screenShares.length - 1];
   const oneToOne = !activeCall.isGroup;
@@ -432,6 +443,18 @@ export default function CallWindow({
           >
             {isMuted ? <MicOff size={20} /> : <Mic size={20} />}
           </button>
+
+          {canSpeaker && (
+            <button
+              type="button"
+              className={`clw-btn ${speakerOn ? "clw-btn--active" : ""}`}
+              onClick={() => setSpeakerOn((v) => !v)}
+              title={speakerOn ? "Switch to earpiece" : "Switch to speaker"}
+              aria-pressed={speakerOn}
+            >
+              {speakerOn ? <Volume2 size={20} /> : <Ear size={20} />}
+            </button>
+          )}
 
           {isVideo && (
             <button

@@ -204,6 +204,8 @@ export function useCallManager(myUserId: number | null) {
   const openedTracksRef = useRef<Set<LocalTrack>>(new Set());
   const openedClientsRef = useRef<Set<IAgoraRTCClient>>(new Set());
   const badStreakRef = useRef(0);
+  // 1:1: the other person's connection dropped (not a hang-up). Wait for them before ending the call.
+  const dropTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const screenClientRef = useRef<IAgoraRTCClient | null>(null);
   const [isMuted, setIsMuted] = useState(false);
   const [isCamOff, setIsCamOff] = useState(false);
@@ -342,6 +344,10 @@ export function useCallManager(myUserId: number | null) {
     callEpochRef.current++;
     stopRingtone();
     clearRingTimeout();
+    if (dropTimerRef.current) {
+      clearTimeout(dropTimerRef.current);
+      dropTimerRef.current = null;
+    }
 
     if (callTimerRef.current) {
       clearInterval(callTimerRef.current);
@@ -452,6 +458,11 @@ export function useCallManager(myUserId: number | null) {
 
     client.on("user-joined", (user) => {
       if (isScreen(Number(user.uid))) return; // someone's screen share, not a person
+      if (dropTimerRef.current) {
+        // Back after a network drop.
+        clearTimeout(dropTimerRef.current);
+        dropTimerRef.current = null;
+      }
       // Someone answered: stop ringing and start the clock even before they publish media.
       stopRingtone();
       clearRingTimeout();
@@ -499,10 +510,22 @@ export function useCallManager(myUserId: number | null) {
       upsertParticipant(user);
     });
 
-    client.on("user-left", (user) => {
+    client.on("user-left", (user, reason) => {
       const uid = Number(user.uid);
       // A screen share ending is not the person leaving (would otherwise end 1:1 calls).
       if (isScreen(uid)) { removeShare(uid); return; }
+      // 1:1 and their connection timed out (lift, tunnel, Wi-Fi to mobile data): like WhatsApp, show
+      // "Reconnecting..." and give them 30 s to come back. Pressing End reaches us as a HANGUP signal anyway.
+      if (!activeCallRef.current?.isGroup && reason === "ServerTimeOut") {
+        updateCallState({ connectionState: "reconnecting" });
+        if (dropTimerRef.current) clearTimeout(dropTimerRef.current);
+        dropTimerRef.current = setTimeout(() => {
+          dropTimerRef.current = null;
+          showToast("Call ended: the connection was lost.");
+          hangup();
+        }, 30_000);
+        return;
+      }
       setRaisedHands((prev) => { if (!prev.has(uid)) return prev; const n = new Set(prev); n.delete(uid); return n; });
       setParticipants((prev) => prev.filter((p) => p.uid !== uid));
       // A 1:1 call ends when the other person leaves; a group call keeps going.
@@ -523,7 +546,7 @@ export function useCallManager(myUserId: number | null) {
 
     client.on("connection-state-change", (state) => {
       if (state === "RECONNECTING") updateCallState({ connectionState: "reconnecting" });
-      else if (state === "CONNECTED" && participantsRef.current.length > 0) updateCallState({ connectionState: "connected" });
+      else if (state === "CONNECTED" && participantsRef.current.length > 0 && !dropTimerRef.current) updateCallState({ connectionState: "connected" });
     });
 
     agoraClientRef.current = client;
@@ -583,7 +606,16 @@ export function useCallManager(myUserId: number | null) {
 
     const tracks: (IMicrophoneAudioTrack | ICameraVideoTrack)[] = [audioTrack];
     if (type === "VIDEO") {
-      const videoTrack = await withFallback((cameraId) => AgoraRTC.createCameraVideoTrack({ cameraId }), prefs.camera);
+      // 1:1 gets 720p; group calls 480p (every phone decodes everyone). Agora lowers the bitrate on a weak
+      // network; "motion" keeps it smooth by dropping resolution rather than frames, as WhatsApp does.
+      const isGroupCall = !!activeCallRef.current?.isGroup;
+      const encoderConfig = isGroupCall
+        ? { width: 640, height: 480, frameRate: 15, bitrateMin: 150, bitrateMax: 600 }
+        : { width: 1280, height: 720, frameRate: 24, bitrateMin: 200, bitrateMax: 1200 };
+      const videoTrack = await withFallback(
+        (cameraId) => AgoraRTC.createCameraVideoTrack({ cameraId, encoderConfig, optimizationMode: "motion" }),
+        prefs.camera,
+      );
       openedTracksRef.current.add(videoTrack);
       if (ended()) { videoTrack.close(); audioTrack.close(); client.leave().catch(() => {}); return false; }
       localVideoTrackRef.current?.close();
@@ -592,6 +624,16 @@ export function useCallManager(myUserId: number | null) {
       setLocalStream(new MediaStream([videoTrack.getMediaStreamTrack()]));
     } else {
       setLocalStream(null);
+    }
+    if (type === "VIDEO") {
+      // A small second copy of my video: anyone on a weak connection is switched to it automatically
+      // (and back), instead of their picture freezing.
+      try {
+        client.setLowStreamParameter({ width: 320, height: 180, framerate: 15, bitrate: 140 });
+        await client.enableDualStream();
+      } catch (err) {
+        console.warn("Low-quality video layer unavailable:", err);
+      }
     }
     await client.publish(tracks);
     if (ended()) return false; // hangup already closed the tracks and left
@@ -602,6 +644,44 @@ export function useCallManager(myUserId: number | null) {
     if (type === "VIDEO" && fx.blur) applyBackgroundBlur(true).then(setBackgroundBlurState);
     return true;
   }, [myUserId, setupAgoraClient, applyNoiseSuppression, applyBackgroundBlur]);
+
+  // Mid-call device changes, as on a phone: a headset plugged in takes over the mic; if the mic in use is
+  // unplugged, the call carries on with the next one. And if the browser blocked the other side's sound
+  // (call answered before touching the page), the next tap anywhere turns it on.
+  useEffect(() => {
+    let cancelled = false;
+    let unhook = () => {};
+    getAgoraRTC().then((AgoraRTC) => {
+      if (!AgoraRTC || cancelled) return;
+      AgoraRTC.onMicrophoneChanged = async (info) => {
+        const track = localAudioTrackRef.current;
+        if (!track) return;
+        try {
+          if (info.state === "ACTIVE") {
+            await track.setDevice(info.device.deviceId);
+            showToast(`🎧 Using ${info.device.label || "the new microphone"}`);
+          } else if (info.device.label && info.device.label === track.getTrackLabel()) {
+            const mics = await AgoraRTC.getMicrophones();
+            const next = mics.find((m) => m.deviceId !== info.device.deviceId);
+            if (next) await track.setDevice(next.deviceId);
+          }
+        } catch (err) {
+          console.warn("Couldn't switch microphone:", err);
+        }
+      };
+      AgoraRTC.onAutoplayFailed = () => {
+        const resume = () => agoraClientRef.current?.remoteUsers.forEach((u) => u.audioTrack?.play());
+        document.addEventListener("click", resume, { once: true });
+        document.addEventListener("touchend", resume, { once: true });
+        showToast("Tap anywhere to hear the call");
+      };
+      unhook = () => {
+        AgoraRTC.onMicrophoneChanged = undefined;
+        AgoraRTC.onAutoplayFailed = undefined;
+      };
+    });
+    return () => { cancelled = true; unhook(); };
+  }, []);
 
   // Raised hands for the call I'm in (members-only topic; the server stamps who raised it).
   const callConversationId = activeCall?.conversationId ?? null;
