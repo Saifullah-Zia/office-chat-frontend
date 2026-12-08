@@ -2,6 +2,7 @@ import { create } from "zustand";
 import {
   ConversationResponse,
   MessageResponse,
+  PendingMessage,
   UserResponse,
 } from "@/types";
 import { getUser } from "@/lib/auth";
@@ -74,6 +75,12 @@ interface AppState {
   drafts: Record<number, string>;
   setDraft: (convId: number, text: string) => void;
 
+  // Messages sent while the connection was down / not yet confirmed (kept in this browser; see lib/outbox.ts)
+  outbox: PendingMessage[];
+  addPending: (p: PendingMessage) => void;
+  updatePending: (clientId: string, patch: Partial<PendingMessage>) => void;
+  removePending: (clientId: string) => void;
+
   // Keyboard "↑ to edit last message": the bubble with this id enters edit mode
   editRequest: { id: number; nonce: number } | null;
   requestEdit: (messageId: number) => void;
@@ -132,6 +139,8 @@ export const useStore = create<AppState>()((set) => ({
         if (currentId) {
           const savedDrafts = localStorage.getItem("office_drafts_" + currentId);
           if (savedDrafts) set({ drafts: JSON.parse(savedDrafts) });
+          const savedOutbox = localStorage.getItem("office_outbox_" + currentId);
+          if (savedOutbox) set({ outbox: JSON.parse(savedOutbox) });
           const savedStatus = localStorage.getItem("office_user_status_" + currentId);
           if (savedStatus) {
             const parsed = JSON.parse(savedStatus);
@@ -271,6 +280,12 @@ export const useStore = create<AppState>()((set) => ({
         ? { threadMessagesByRoot: { ...s.threadMessagesByRoot, [msg.id]: openThread.map((m) => (m.id === msg.id ? msg : m)) } }
         : {};
 
+      // The real copy of a message still showing as "sending…" (it can arrive over the socket
+      // before the send request returns): drop the placeholder.
+      const outboxPatch = msg.clientId && s.outbox.some((p) => p.clientId === msg.clientId)
+        ? { outbox: saveOutbox(s.userId, s.outbox.filter((p) => p.clientId !== msg.clientId)) }
+        : {};
+
       const current = s.messagesByConv[msg.conversationId] ?? [];
       const exists = current.some((m) => m.id === msg.id);
       const updated = exists
@@ -302,6 +317,7 @@ export const useStore = create<AppState>()((set) => ({
 
       return {
         ...threadPatch,
+        ...outboxPatch,
         messagesByConv: {
           ...s.messagesByConv,
           [msg.conversationId]: updated,
@@ -399,6 +415,15 @@ export const useStore = create<AppState>()((set) => ({
       return { drafts: next };
     }),
 
+  outbox: [],
+  addPending: (p) => set((s) => ({ outbox: saveOutbox(s.userId, [...s.outbox, p]) })),
+  updatePending: (clientId, patch) =>
+    set((s) => ({ outbox: saveOutbox(s.userId, s.outbox.map((p) => (p.clientId === clientId ? { ...p, ...patch } : p))) })),
+  removePending: (clientId) =>
+    set((s) => s.outbox.some((p) => p.clientId === clientId)
+      ? { outbox: saveOutbox(s.userId, s.outbox.filter((p) => p.clientId !== clientId)) }
+      : {}),
+
   editRequest: null,
   requestEdit: (messageId) => set({ editRequest: { id: messageId, nonce: Date.now() } }),
 
@@ -464,3 +489,14 @@ export const selectTyping = (convId: number) => (s: AppState) =>
   s.typingByConv[convId] ?? EMPTY_TYPING;
 export const selectIsOnline = (userId: number) => (s: AppState) =>
   s.onlineUserIds.has(userId);
+
+/** Keep the outbox in this browser so unsent messages survive a reload. Returns the list. */
+function saveOutbox(userId: number | null, list: PendingMessage[]): PendingMessage[] {
+  if (typeof window !== "undefined" && userId) {
+    try {
+      if (list.length) localStorage.setItem("office_outbox_" + userId, JSON.stringify(list));
+      else localStorage.removeItem("office_outbox_" + userId);
+    } catch {}
+  }
+  return list;
+}

@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { isAuthenticated } from "@/lib/auth";
 import { useStore } from "@/lib/store";
+import { startOutbox } from "@/lib/outbox";
+import { setMonitoringUser } from "@/lib/monitor";
 import Sidebar from "@/components/Sidebar";
 import { useCallManager } from "@/hooks/useCallManager";
 import IncomingCallOverlay from "@/components/IncomingCallOverlay";
@@ -42,6 +44,9 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
     } catch {}
     // Load user info into Zustand for components to use
     useStore.getState().loadUserFromStorage();
+    // Send anything left in the outbox (e.g. typed while offline before a reload) and retry on reconnect.
+    startOutbox();
+    setMonitoringUser(useStore.getState().userId);
 
     // Request browser push notification permission
     if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "default") {

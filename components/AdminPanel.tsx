@@ -12,6 +12,7 @@ import AdminAnalytics from "./AdminAnalytics";
 import AdminPolicies from "./AdminPolicies";
 import AdminQrCodes from "./AdminQrCodes";
 import AdminHostingCost from "./AdminHostingCost";
+import AdminBackups from "./AdminBackups";
 import AddUserModal from "./AddUserModal";
 import ImportUsersModal from "./ImportUsersModal";
 import ResetPasswordModal from "./ResetPasswordModal";
@@ -25,7 +26,7 @@ interface AdminPanelProps {
   initialSection?: AdminSection;
 }
 
-export type AdminSection = "users" | "analytics" | "reports" | "audit" | "policies" | "qr" | "cost";
+export type AdminSection = "users" | "analytics" | "reports" | "audit" | "policies" | "qr" | "cost" | "backups";
 
 export default function AdminPanel({ open, onClose, onUsersChanged, initialSection = "users" }: AdminPanelProps) {
   const [allUsers, setAllUsers] = useState<UserResponse[]>([]);
@@ -143,6 +144,7 @@ export default function AdminPanel({ open, onClose, onUsersChanged, initialSecti
             ["policies", "Policies"],
             ["qr", "QR codes"],
             ["cost", "Hosting cost"],
+            ["backups", "Backups"],
           ] as const).map(([key, label]) => (
             <button
               key={key}
@@ -162,6 +164,7 @@ export default function AdminPanel({ open, onClose, onUsersChanged, initialSecti
         {section === "policies" && <AdminPolicies />}
         {section === "qr" && <AdminQrCodes />}
         {section === "cost" && <AdminHostingCost />}
+        {section === "backups" && <AdminBackups />}
 
         {section === "users" && (<>
         {/* Stats bar */}

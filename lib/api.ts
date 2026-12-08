@@ -2,6 +2,7 @@ import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
 import { getToken, clearAuth, getDeviceId } from "@/lib/auth";
 import { showToast } from "@/lib/toast";
 import { API_BASE } from "@/lib/config";
+import { reportApiError } from "@/lib/monitor";
 
 const BASE_URL = API_BASE;
 
@@ -58,6 +59,8 @@ api.interceptors.response.use(
 
     // Rate limits and oversized uploads: tell the user instead of failing silently.
     const status = error.response?.status;
+    // Server errors go to the error alerts (if they're turned on).
+    if (status && status >= 500) reportApiError(error.config?.method, url, status);
     if ((status === 429 || status === 413) && !url.includes("/link-preview")) {
       showToast(apiErrorMessage(error) ?? (status === 429 ? "Slow down a little and try again." : "That file is too large."));
     }

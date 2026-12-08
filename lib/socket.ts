@@ -62,6 +62,8 @@ export function getStompClient(): Client {
         }
         waiters.forEach((w) => w.resolve(client));
         waiters = [];
+        // Back online: lib/outbox.ts sends anything that was waiting.
+        if (typeof window !== "undefined") window.dispatchEvent(new Event("jcat:socket-connected"));
       },
       onStompError: (frame) => {
         console.error("[STOMP] Error:", frame.headers["message"]);

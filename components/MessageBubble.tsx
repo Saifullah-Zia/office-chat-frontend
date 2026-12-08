@@ -91,6 +91,37 @@ export default function MessageBubble({ message, isMine, onReply, onOpenThread, 
   const wrapperRef = useRef<HTMLDivElement | null>(null);
 
   const closeMenu = () => { setMenuOpen(false); setMoreEmojis(false); };
+
+  // Phones: press and hold a message for its menu (Reply, Copy, Message info…), like WhatsApp.
+  // Android WebViews don't reliably fire "contextmenu" on a long press, so it's timed here.
+  const pressRef = useRef<{ timer: ReturnType<typeof setTimeout>; x: number; y: number } | null>(null);
+  const pressFiredRef = useRef(false);
+  const cancelPress = () => {
+    if (pressRef.current) { clearTimeout(pressRef.current.timer); pressRef.current = null; }
+  };
+  const onTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length !== 1 || (e.target as HTMLElement).closest("a, audio, video, input, textarea, button")) return;
+    const el = e.currentTarget;
+    const t = e.touches[0];
+    cancelPress();
+    pressFiredRef.current = false;
+    pressRef.current = {
+      x: t.clientX,
+      y: t.clientY,
+      timer: setTimeout(() => {
+        pressRef.current = null;
+        pressFiredRef.current = true;
+        navigator.vibrate?.(15);
+        openMenu(el);
+      }, 450),
+    };
+  };
+  const onTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    const p = pressRef.current;
+    if (!p) return;
+    const t = e.touches[0];
+    if (Math.abs(t.clientX - p.x) > 10 || Math.abs(t.clientY - p.y) > 10) cancelPress(); // scrolling
+  };
   const openMenu = (anchor: HTMLElement) => {
     // Open upward when there isn't room below (messages near the bottom of the chat).
     const r = anchor.getBoundingClientRect();
@@ -316,6 +347,14 @@ export default function MessageBubble({ message, isMine, onReply, onOpenThread, 
           e.preventDefault();
           openMenu(e.currentTarget);
         }}
+        onTouchStart={isDeleted ? undefined : onTouchStart}
+        onTouchMove={onTouchMove}
+        onTouchEnd={(e) => {
+          cancelPress();
+          // The finger lifting after a long press must not also "tap" the menu that just opened under it.
+          if (pressFiredRef.current) { e.preventDefault(); pressFiredRef.current = false; }
+        }}
+        onTouchCancel={cancelPress}
       >
         {/* Sender Name */}
         {!isMine && sender === "show" && (
@@ -743,6 +782,10 @@ export default function MessageBubble({ message, isMine, onReply, onOpenThread, 
         .mb-container--mine .mb-react-pill { right: 0; }
         .mb-container--theirs .mb-react-pill { left: 0; }
         .mb-container:hover .mb-react-pill, .mb-react-pill--open { display: flex; }
+        /* Touch screens: a long press opens the message menu (Copy is in it) instead of text selection. */
+        @media (pointer: coarse) {
+          .mb-wrapper { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+        }
         .mb-react-btn {
           width: 34px; height: 34px; border: none; background: none; border-radius: 50%;
           font-size: 1.3rem; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center;

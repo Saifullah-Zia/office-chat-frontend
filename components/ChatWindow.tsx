@@ -3,8 +3,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, useMemo, type ReactNode } from "react";
 import {
   Phone, Video, Send, Paperclip, Mic, X, Loader2, Users, Search, Smile, Info, CornerDownRight, Vote, Pin, ChevronRight,
-  ChevronDown, Clock, ChevronLeft, Timer, Plus, Sparkles,
+  ChevronDown, Clock, ChevronLeft, Timer, Plus, Sparkles, AlertCircle, RotateCcw, Trash2,
 } from "lucide-react";
+import { queueMessage, retryPending, discardPending } from "@/lib/outbox";
 import SummaryModal from "./SummaryModal";
 import RichTextRenderer from "./RichTextRenderer";
 import QuickRepliesModal from "./QuickRepliesModal";
@@ -17,7 +18,7 @@ import { compressImage } from "@/lib/imageCompress";
 import { showToast } from "@/lib/toast";
 import { formatLastSeen } from "@/lib/time";
 import { useStore } from "@/lib/store";
-import { apiGet, apiPost, apiPostForm, apiDelete, apiErrorMessage, postMessage } from "@/lib/api";
+import { apiGet, apiPost, apiPostForm, apiDelete, apiErrorMessage } from "@/lib/api";
 import {
   ConversationResponse, MessageResponse, MessageRequest, ScheduledMessageView,
   AttachmentResponse, TypingEvent, TypingRequest, MemberResponse,
@@ -116,6 +117,18 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
   // Lets the history loader (declared earlier) call jumpToMessage (declared later).
   const jumpToMessageRef = useRef<((id: number) => void) | null>(null);
   const setDraft = useStore((s) => s.setDraft);
+  // Messages of this chat still in the outbox ("sending…" / "Not sent").
+  const outbox = useStore((s) => s.outbox);
+  const pendingHere = useMemo(() => outbox.filter((p) => p.conversationId === conversationId), [outbox, conversationId]);
+  // The outbox hands the text back when a send is cancelled (sensitive-data warning).
+  useEffect(() => {
+    const onCancelled = (e: Event) => {
+      const d = (e as CustomEvent<{ conversationId: number; content: string }>).detail;
+      if (d.conversationId === conversationId) setText((cur) => cur || d.content);
+    };
+    window.addEventListener("jcat:send-cancelled", onCancelled);
+    return () => window.removeEventListener("jcat:send-cancelled", onCancelled);
+  }, [conversationId]);
   const requestEdit = useStore((s) => s.requestEdit);
   const [replyMessage, setReplyMessage] = useState<MessageResponse | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -657,7 +670,6 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
   // Handle Send Message — each file becomes its own message; the text rides on the first one.
   const handleSend = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    const typed = text; // restored if the sender cancels a sensitive-data warning
     let trimmed = text.trim();
     if ((!trimmed && selectedFiles.length === 0) || isUploading) return;
 
@@ -666,6 +678,7 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
     }
 
     const attachmentIds: number[] = [];
+    const attachmentNames: string[] = [];
     if (selectedFiles.length > 0) {
       setIsUploading(true);
       try {
@@ -675,6 +688,7 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
           formData.append("conversationId", conversationId.toString());
           const att = await apiPostForm<AttachmentResponse>("/api/files/upload", formData);
           attachmentIds.push(att.id);
+          attachmentNames.push(file.name);
         }
       } catch (err) {
         console.error("Failed to upload file:", err);
@@ -699,15 +713,16 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
     setReplyMessage(null);
     notifyTyping(false);
 
-    for (const payload of payloads) {
-      try {
-        const sent = await postMessage<MessageResponse>(`/api/conversations/${conversationId}/messages`, payload);
-        if (!sent) { setText(typed); return; }
-        addMessage(sent);
-      } catch (err) {
-        showToast(apiErrorMessage(err) ?? "Message not sent.");
-      }
-    }
+    // Through the outbox: shows at once with a clock, survives a dropped connection, never doubles.
+    payloads.forEach((payload, i) => {
+      queueMessage({
+        conversationId,
+        content: payload.content,
+        attachmentId: payload.attachmentId,
+        attachmentName: payload.attachmentId ? attachmentNames[i] : undefined,
+      });
+    });
+    setTimeout(() => scrollToBottom(), 30);
   };
 
   // ── Drag & drop / paste files ──────────────────────────────────────
@@ -1121,6 +1136,29 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
             ))
           )}
 
+          {/* Outbox: sent but not confirmed yet (clock), or refused / still failing (Retry · Delete) */}
+          {pendingHere.map((p) => (
+            <div key={p.clientId} className="cw-pending">
+              <div className={`cw-pending-bubble ${p.status === "failed" ? "cw-pending-bubble--failed" : ""}`}>
+                {p.attachmentName && <div className="cw-pending-file">📎 {p.attachmentName}</div>}
+                {p.content && <RichTextRenderer content={p.content} isMine currentUserName={userName ?? undefined} />}
+                <div className="cw-pending-meta">
+                  {p.status === "sending" ? (
+                    <span title="Sending… it will go as soon as the connection allows"><Clock size={12} /> Sending…</span>
+                  ) : (
+                    <span className="cw-pending-err"><AlertCircle size={12} /> {p.error ?? "Not sent: no connection"}</span>
+                  )}
+                </div>
+              </div>
+              {p.status === "failed" && (
+                <div className="cw-pending-actions">
+                  <button type="button" onClick={() => retryPending(p.clientId)}><RotateCcw size={13} /> Retry</button>
+                  <button type="button" onClick={() => discardPending(p.clientId)}><Trash2 size={13} /> Delete</button>
+                </div>
+              )}
+            </div>
+          ))}
+
           {/* Typing indicator */}
           {typingArray.length > 0 && (
             <div className="cw-typing">
@@ -1207,8 +1245,8 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
           {selectedFiles.length > 0 && (
             <div className="cw-file-pills">
               {selectedFiles.map((file, i) => (
-                <div key={`${file.name}-${i}`} className="cw-file-pill">
-                  <Paperclip size={14} />
+                <div key={`${file.name}-${i}`} className={`cw-file-pill ${file.type.startsWith("image/") ? "cw-file-pill--image" : ""}`}>
+                  {file.type.startsWith("image/") ? <FileThumb file={file} /> : <Paperclip size={14} />}
                   <span className="cw-file-name">{file.name}</span>
                   <button
                     type="button"
@@ -1407,7 +1445,7 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
                   ref={inputRef}
                   rows={1}
                   className="cw-text-input"
-                  placeholder={`Message ${title}...`}
+                  placeholder={selectedFiles.length > 0 ? "Add a caption…" : `Message ${title}...`}
                   value={text}
                   onChange={handleTextChange}
                   onKeyDown={handleInputKeyDown}
@@ -1746,6 +1784,8 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
           padding: 0.35rem 0.75rem; border-radius: 999px; font-size: 0.8125rem;
           align-self: flex-start;
         }
+        .cw-file-pill--image { padding: 0.25rem 0.6rem 0.25rem 0.25rem; border-radius: 12px; }
+        .cw-file-thumb { width: 56px; height: 56px; object-fit: cover; border-radius: 9px; display: block; background: var(--bg-tertiary); }
         .cw-file-name { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .cw-file-remove { color: var(--info); cursor: pointer; display: flex; background: none; border: none; }
         .cw-form { display: flex; align-items: flex-end; gap: 0.75rem; width: 100%; }
@@ -1804,6 +1844,24 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
           font-size: 0.72rem; color: var(--text-muted, #64748b);
           overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 140px;
         }
+        .cw-pending { display: flex; flex-direction: column; align-items: flex-end; margin: 0.15rem 0.75rem 0.35rem; }
+        .cw-pending-bubble {
+          max-width: min(75%, 560px); padding: 0.5rem 0.7rem; border-radius: 12px; border-bottom-right-radius: 4px;
+          background: var(--bubble-mine); color: var(--bubble-mine-text); font-size: 0.9375rem; line-height: 1.45;
+          word-break: break-word; opacity: 0.75;
+        }
+        .cw-pending-bubble--failed { opacity: 1; box-shadow: 0 0 0 2px #ef4444; }
+        .cw-pending-file { font-weight: 600; margin-bottom: 0.15rem; }
+        .cw-pending-meta { display: flex; justify-content: flex-end; font-size: 0.6875rem; margin-top: 0.2rem; opacity: 0.85; }
+        .cw-pending-meta span { display: inline-flex; align-items: center; gap: 0.25rem; }
+        .cw-pending-err { font-weight: 600; }
+        .cw-pending-actions { display: flex; gap: 0.4rem; margin-top: 0.3rem; }
+        .cw-pending-actions button {
+          display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; font-weight: 600;
+          padding: 0.25rem 0.6rem; border-radius: 999px; border: 1px solid var(--border);
+          background: var(--bg-primary); color: var(--text-primary); cursor: pointer;
+        }
+        .cw-pending-actions button:first-child { color: #dc2626; border-color: #fca5a5; }
         .cw-text-input {
           width: 100%; padding: 0.75rem 2.75rem 0.75rem 1rem; background: var(--bg-secondary);
           border: 1px solid var(--border); border-radius: 12px; font-size: 0.9375rem; color: var(--text-primary);
@@ -1866,4 +1924,16 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
       />
     </div>
   );
+}
+
+/** Thumbnail of a picked or pasted image, so you can see what you're about to send. */
+function FileThumb({ file }: { file: File }) {
+  const ref = useRef<HTMLImageElement | null>(null);
+  useEffect(() => {
+    const url = URL.createObjectURL(file);
+    if (ref.current) ref.current.src = url;
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img ref={ref} className="cw-file-thumb" alt="" />;
 }

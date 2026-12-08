@@ -174,7 +174,8 @@ function formatInlineText(text: string, currentUserName?: string | null, isMine?
   // 4. Bold **bold**
   // 5. Italic *italic*
   // 6. Strikethrough ~strike~
-  const tokenRegex = /(https?:\/\/[^\s]+)|(@[a-zA-Z0-9_\-\.]+)|(`[^`]+`)|(\*\*[^*]+\*\*)|(\*[^*]+\*)|(~[^~]+~)/g;
+  // (?<![\w.]): the @ in an email address (name@company.com) is not a mention.
+  const tokenRegex = /(https?:\/\/[^\s]+)|((?<![\w.])@[a-zA-Z0-9_\-\.]+)|(`[^`]+`)|(\*\*[^*]+\*\*)|(\*[^*]+\*)|(~[^~]+~)/g;
 
   const elements: React.ReactNode[] = [];
   let lastIndex = 0;

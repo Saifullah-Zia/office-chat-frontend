@@ -166,6 +166,8 @@ export interface MessageResponse {
   poll?: PollResponse;
   read: boolean;
   delivered: boolean;
+  /** The sender app's own id for the message (matches its "sending…" copy). */
+  clientId?: string | null;
 }
 
 export interface MessageRequest {
@@ -173,6 +175,25 @@ export interface MessageRequest {
   content: string;
   type?: MessageType;
   attachmentId?: number;
+  /** Random id per message: a retry with the same id never creates a second copy. */
+  clientId?: string;
+}
+
+/** A message waiting in this browser's outbox (shown with a clock, or "Not sent · Retry"). */
+export interface PendingMessage {
+  clientId: string;
+  conversationId: number;
+  content: string;
+  attachmentId?: number;
+  /** For the bubble while it waits ("📎 report.pdf"). */
+  attachmentName?: string;
+  createdAt: string;
+  status: "sending" | "failed";
+  /** Why it failed (the server's words), shown under the bubble. */
+  error?: string;
+  /** The sender already said "send anyway" to a sensitive-data warning. */
+  dlpConfirmed?: boolean;
+  attempts: number;
 }
 
 export interface TypingRequest {
