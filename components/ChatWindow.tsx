@@ -204,7 +204,7 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
   const restoreScrollRef = useRef<{ height: number; top: number } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const inputRef = useRef<HTMLInputElement | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
   const [mentionIndex, setMentionIndex] = useState<number>(0);
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -507,6 +507,13 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
 
   // ── Formatting: wrap the selection in **bold**, *italic*, ~strike~ or `code` (what messages render) ──
   const [showFormatBar, setShowFormatBar] = useState(false);
+  // Grow the message box with its lines (CSS caps it at ~6 lines, then it scrolls); shrinks back after sending.
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight + 2}px`; // +2 = top/bottom border
+  }, [text]);
   const applyFormat = (marker: string) => {
     const el = inputRef.current;
     const start = el?.selectionStart ?? text.length;
@@ -543,7 +550,7 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
     }
   };
 
-  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.ctrlKey || e.metaKey) {
       const k = e.key.toLowerCase();
       const marker = k === "b" ? "**" : k === "i" ? "*" : k === "e" ? "`" : k === "x" && e.shiftKey ? "~" : null;
@@ -592,6 +599,12 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
         return;
       }
     }
+    // Enter sends; Shift+Enter falls through and adds a new line.
+    // (isComposing: don't send while an IME is still building a word.)
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      void handleSend();
+    }
   };
 
   const notifyTyping = useCallback((isTyping: boolean) => {
@@ -603,7 +616,7 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
     } satisfies TypingRequest).catch(() => {});
   }, [conversationId, userId, userName]);
 
-  const handleTextChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const val = e.target.value;
     const cursorPos = e.target.selectionStart ?? val.length;
     setText(val);
@@ -718,7 +731,7 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
     setIsDragging(false);
     addFiles(e.dataTransfer.files);
   };
-  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+  const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
     const files = Array.from(e.clipboardData.files);
     if (files.length > 0) {
       e.preventDefault();
@@ -1390,9 +1403,9 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
                   Aa
                 </button>
 
-                <input
+                <textarea
                   ref={inputRef}
-                  type="text"
+                  rows={1}
                   className="cw-text-input"
                   placeholder={`Message ${title}...`}
                   value={text}
@@ -1735,7 +1748,7 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
         }
         .cw-file-name { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .cw-file-remove { color: var(--info); cursor: pointer; display: flex; background: none; border: none; }
-        .cw-form { display: flex; align-items: center; gap: 0.75rem; width: 100%; }
+        .cw-form { display: flex; align-items: flex-end; gap: 0.75rem; width: 100%; }
         .cw-input-btn { color: var(--text-muted); padding: 0.5rem; border-radius: 8px; background: none; border: none; cursor: pointer; display: flex; }
         .cw-input-btn:hover { color: var(--text-primary); background: var(--bg-tertiary); }
         .cw-input-wrapper { flex: 1; display: flex; align-items: center; position: relative; }
@@ -1794,9 +1807,11 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
         .cw-text-input {
           width: 100%; padding: 0.75rem 2.75rem 0.75rem 1rem; background: var(--bg-secondary);
           border: 1px solid var(--border); border-radius: 12px; font-size: 0.9375rem; color: var(--text-primary);
+          display: block; resize: none; font-family: inherit; line-height: 1.4;
+          max-height: 160px; overflow-y: auto;
         }
         .cw-text-input:focus { border-color: var(--accent); background: var(--bg-primary); outline: none; }
-        .cw-emoji-container { position: absolute; right: 0.35rem; display: flex; align-items: center; }
+        .cw-emoji-container { position: absolute; right: 0.35rem; bottom: 0.3rem; display: flex; align-items: center; }
         .cw-send-btn {
           width: 42px; height: 42px; border-radius: 12px; border: none;
           background: var(--accent); color: var(--text-on-accent); display: flex;

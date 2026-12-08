@@ -67,7 +67,7 @@ export default function AdminHostingCost() {
           <ol className="hc-steps">
             <li>Railway → your profile picture → <b>Account Settings → Tokens</b>.</li>
             <li>Under <b>Workspace tokens</b> (or <b>Create Token</b>), pick your workspace, name it <code>jcat-cost</code>, and create it.</li>
-            <li>Railway → the <b>office-chat-backend</b> service → <b>Variables</b>: add <code>RAILWAY_API_TOKEN</code> with that token, and <code>RAILWAY_WORKSPACE_ID</code> with the workspace&apos;s ID (workspace <b>Settings → General</b>).</li>
+            <li>Railway → the <b>office-chat-backend</b> service → <b>Variables</b>: add <code>RAILWAY_API_TOKEN</code> with that token.</li>
             <li>Deploy, then open this page again.</li>
           </ol>
           <p className="hc-muted">The token is only used to read usage. It stays in Railway&apos;s variables and never reaches the browser.</p>

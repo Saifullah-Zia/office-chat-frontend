@@ -45,6 +45,7 @@ export const SHORTCUTS: { keys: string; action: string }[] = [
   { keys: "↑ (empty message box)", action: "Edit your last message" },
   { keys: "Esc", action: "Close reply, search, panel or dialog" },
   { keys: "Enter", action: "Send message" },
+  { keys: "Shift+Enter", action: "New line" },
   { keys: "Ctrl + /", action: "Show this list" },
 ];
 
