@@ -105,3 +105,33 @@ export async function postMessage<T>(url: string, body: object): Promise<T | nul
     return apiPost<T>(url, { ...body, dlpConfirmed: true });
   }
 }
+
+/**
+ * True when the server gave no usable answer: no response at all (offline, timeout, or a proxy reply
+ * the browser hides), or the proxy's 502/503/504 while the backend is starting or restarting.
+ */
+export function isServerUnreachable(err: unknown): boolean {
+  if (!axios.isAxiosError(err)) return false;
+  if (!err.response) return true;
+  return err.response.status === 502 || err.response.status === 503 || err.response.status === 504;
+}
+
+/**
+ * Run a request, retrying while the server is unreachable: after a deploy or restart the backend
+ * can take up to a minute to answer. Gives up at once when the device itself is offline.
+ */
+export async function whileServerWakes<T>(fn: () => Promise<T>, onWaiting?: () => void, maxWaitMs = 75_000): Promise<T> {
+  const start = Date.now();
+  let delay = 2_000;
+  for (;;) {
+    try {
+      return await fn();
+    } catch (err) {
+      const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+      if (offline || !isServerUnreachable(err) || Date.now() - start + delay > maxWaitMs) throw err;
+      onWaiting?.();
+      await new Promise((r) => setTimeout(r, delay));
+      delay = Math.min(delay * 1.6, 8_000);
+    }
+  }
+}

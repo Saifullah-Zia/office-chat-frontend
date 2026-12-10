@@ -4,9 +4,15 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
-import { apiPost } from "@/lib/api";
+import { apiPost, whileServerWakes, isServerUnreachable } from "@/lib/api";
 import { saveAuth, isAuthenticated } from "@/lib/auth";
 import { AuthResponse, LoginRequest } from "@/types";
+
+function unreachableMessage(): string {
+  return typeof navigator !== "undefined" && navigator.onLine === false
+    ? "You're offline. Check your internet connection and try again."
+    : "Can't reach the server right now. Please try again in a minute.";
+}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -14,6 +20,8 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  // The server is starting up (after a deploy or restart): we keep retrying and say so.
+  const [waking, setWaking] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   // If already logged in, redirect to chat
@@ -50,8 +58,15 @@ export default function LoginPage() {
     setError(null);
     setIsLoading(true);
     try {
-      finishLogin(await apiPost<AuthResponse>("/api/auth/login/verify", { mfaToken, code: mfaCode.trim() }));
+      finishLogin(await whileServerWakes(
+        () => apiPost<AuthResponse>("/api/auth/login/verify", { mfaToken, code: mfaCode.trim() }),
+        () => setWaking(true),
+      ));
     } catch (err: unknown) {
+      if (isServerUnreachable(err)) {
+        setError(unreachableMessage());
+        return;
+      }
       const data = (err as { response?: { status?: number; data?: { error?: string } } })?.response;
       setError(data?.data?.error ?? "That code didn't work. Please try again.");
       if (data?.status === 401 && data?.data?.error?.includes("expired")) {
@@ -60,6 +75,7 @@ export default function LoginPage() {
       }
     } finally {
       setIsLoading(false);
+      setWaking(false);
     }
   };
 
@@ -68,7 +84,10 @@ export default function LoginPage() {
     setError(null);
     setIsLoading(true);
     try {
-      const data = await apiPost<AuthResponse>("/api/auth/login", form);
+      const data = await whileServerWakes(
+        () => apiPost<AuthResponse>("/api/auth/login", form),
+        () => setWaking(true),
+      );
 
       if (data.mfaRequired && data.mfaToken) {
         setMfaToken(data.mfaToken);
@@ -90,7 +109,9 @@ export default function LoginPage() {
         response?: { status?: number; data?: { error?: string; message?: string } };
       };
       const serverMsg = e_?.response?.data?.error ?? e_?.response?.data?.message;
-      if (serverMsg) {
+      if (isServerUnreachable(err)) {
+        setError(unreachableMessage());
+      } else if (serverMsg) {
         setError(serverMsg);
       } else if (e_?.response?.status === 401 || e_?.response?.status === 403) {
         setError("Invalid email or password.");
@@ -99,6 +120,7 @@ export default function LoginPage() {
       }
     } finally {
       setIsLoading(false);
+      setWaking(false);
     }
   };
 
@@ -116,6 +138,9 @@ export default function LoginPage() {
         <span className="login-handle" aria-hidden />
 
         {error && <div className="error-alert">{error}</div>}
+        {waking && !error && (
+          <div className="login-waking" role="status">The server is starting up. This can take up to a minute, please keep this open.</div>
+        )}
 
         {mfaToken ? (
           <form onSubmit={handleVerify} className="login-form">
@@ -138,7 +163,7 @@ export default function LoginPage() {
               </p>
             </div>
             <button type="submit" disabled={isLoading || mfaCode.trim().length < 6} className="submit-btn">
-              {isLoading ? <><Loader2 size={18} className="spinner" /> Verifying...</> : "Verify and sign in"}
+              {isLoading ? <><Loader2 size={18} className="spinner" /> {waking ? "Connecting to the server…" : "Verifying..."}</> : "Verify and sign in"}
             </button>
             <button
               type="button"
@@ -194,7 +219,7 @@ export default function LoginPage() {
             {isLoading ? (
               <>
                 <Loader2 size={18} className="spinner" />
-                Signing in...
+                {waking ? "Connecting to the server…" : "Signing in..."}
               </>
             ) : (
               "Sign In"

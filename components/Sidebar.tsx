@@ -21,6 +21,7 @@ import { desktopNotify, messageNotify } from "@/lib/notify";
 import { showToast } from "@/lib/toast";
 import ActivityPanel, { ActivityTab } from "./ActivityPanel";
 import Avatar from "./Avatar";
+import HScroll from "./HScroll";
 import { LabelChip, StatusChip } from "./TicketControl";
 import { labelColor } from "@/lib/labels";
 import ProfileEditModal from "./ProfileEditModal";
@@ -682,7 +683,7 @@ export default function Sidebar() {
 
           {/* People online now (and your own status first), like stories */}
           {tab === "chats" && (
-            <div className="sb-people" role="list" aria-label="Online now">
+            <HScroll className="sb-people" label="Online now">
               <button type="button" role="listitem" className="sb-person" onClick={() => setShowStatusModal(true)} title="Set your status">
                 <span className="sb-person-ring sb-person-ring--me">
                   <Avatar userId={userId} name={userName ?? "You"} size={50} />
@@ -699,7 +700,7 @@ export default function Sidebar() {
                 </button>
               ))}
               {onlinePeople.length === 0 && <span className="sb-people-empty">No one else is online right now</span>}
-            </div>
+            </HScroll>
           )}
         </header>
 
