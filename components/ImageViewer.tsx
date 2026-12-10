@@ -143,7 +143,7 @@ export default function ImageViewer({ images, startIndex, onClose }: ImageViewer
         .ivw-strip { display: flex; gap: 6px; padding: 0.6rem 1rem 0.9rem; overflow-x: auto; justify-content: center; }
         .ivw-thumb {
           flex-shrink: 0; width: 54px; height: 54px; border-radius: 8px; overflow: hidden; padding: 0; cursor: pointer;
-          border: 2px solid transparent; opacity: 0.55; background: #1e293b;
+          border: 2px solid transparent; opacity: 0.55; background: #10241c;
         }
         .ivw-thumb--on { border-color: #fff; opacity: 1; }
         .ivw-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }

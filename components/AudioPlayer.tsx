@@ -369,8 +369,8 @@ const styles = `
     max-width: 340px;
     position: relative;
   }
-  .ap2-shell--mine { background: #4338ca; color: #fff; }
-  .ap2-shell--theirs { background: #f1f5f9; color: #1e293b; border: 1px solid #e2e8f0; }
+  .ap2-shell--mine { background: var(--accent-hover); color: #fff; }
+  .ap2-shell--theirs { background: var(--bubble-theirs, #f2f7f7); color: var(--text-primary); border: none; }
 
   .ap2-mic-icon {
     opacity: 0.5;
@@ -384,8 +384,8 @@ const styles = `
     transition: transform 0.1s;
   }
   .ap2-play-btn:hover { transform: scale(1.08); }
-  .ap2-play-btn--mine { background: #fff; color: #4338ca; }
-  .ap2-play-btn--theirs { background: #4f46e5; color: #fff; }
+  .ap2-play-btn--mine { background: #fff; color: var(--accent-hover); }
+  .ap2-play-btn--theirs { background: var(--accent); color: #fff; }
   .ap2-play-btn--err { background: #fca5a5; color: #991b1b; }
   .ap2-play-btn--loading {
     background: transparent; color: inherit; cursor: default;
@@ -407,7 +407,7 @@ const styles = `
     transition: background 0.15s;
   }
   .ap2-bar--filled-mine { background: #fff; }
-  .ap2-bar--filled-theirs { background: #4f46e5; }
+  .ap2-bar--filled-theirs { background: var(--accent); }
   .ap2-bar--empty-mine { background: rgba(255,255,255,0.3); }
   .ap2-bar--empty-theirs { background: #cbd5e1; }
   .ap2-bar--loading {

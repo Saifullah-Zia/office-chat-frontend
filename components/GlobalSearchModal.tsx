@@ -324,7 +324,7 @@ export default function GlobalSearchModal() {
         .gsm-overlay {
           position: fixed;
           inset: 0;
-          background: rgba(15, 23, 42, 0.6);
+          background: rgba(3, 10, 7, 0.6);
           backdrop-filter: blur(4px);
           z-index: 2500;
           display: flex;

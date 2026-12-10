@@ -878,22 +878,29 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
           >
             {activeConv?.type === "GROUP" ? (
               <div className="cw-group-avatar">
-                <Users size={20} />
+                <Users size={21} />
               </div>
             ) : (
-              <Avatar userId={activeConv?.type === "DIRECT" ? otherMember?.id : null} name={title} src={otherMember?.profilePicUrl} size={40} online={isOnline} />
+              <Avatar userId={activeConv?.type === "DIRECT" ? otherMember?.id : null} name={title} src={otherMember?.profilePicUrl} size={44} online={isOnline} />
             )}
 
             <div className="cw-header-info">
               <h1 className="cw-title">{title}</h1>
-              <span className="cw-status">
+              <span
+                className={`cw-status ${activeConv?.type === "DIRECT" && isOnline ? "cw-status--online" : ""}`}
+                title={activeConv?.type === "GROUP" ? activeConv.members.map((m) => m.name).join(", ") : undefined}
+              >
                 {activeConv?.retentionDays ? (
                   <span className="cw-retention-tag" title={`Disappearing messages: ${activeConv.retentionDays === 1 ? "24 hours" : `${activeConv.retentionDays} days`}`}>
                     <Timer size={12} /> {activeConv.retentionDays === 1 ? "24h" : `${activeConv.retentionDays}d`}
                   </span>
                 ) : null}
                 {activeConv?.type === "GROUP"
-                  ? `${activeConv.members.length} members: ${activeConv.members.map((m) => m.name).join(", ")}`
+                  ? (() => {
+                      const others = activeConv.members.filter((m) => m.id !== userId);
+                      const online = others.filter((m) => onlineUserIds.has(m.id)).length;
+                      return `${activeConv.members.length} members${online > 0 ? `, ${online} online` : ""}`;
+                    })()
                   : isOnline
                   ? "Online"
                   : formatLastSeen(otherMember ? lastSeenByUserId[otherMember.id] ?? otherMember.lastSeenAt : null)}
@@ -903,7 +910,7 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
 
           <div className="cw-header-actions">
             {/* Labels & status (chat as a mini ticket): staff only */}
-            {activeConv && userRole !== "PROVIDER" && <TicketControl conv={activeConv} />}
+            {activeConv && userRole !== "PROVIDER" && <span className="cw-hide-phone"><TicketControl conv={activeConv} /></span>}
 
             {/* In-Chat Search Bar Toggle */}
             <button
@@ -973,7 +980,7 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
 
             {/* Info Drawer Toggle */}
             <button
-              className={`cw-action-btn ${isDrawerOpen ? "cw-action-btn--active" : ""}`}
+              className={`cw-action-btn cw-hide-phone ${isDrawerOpen ? "cw-action-btn--active" : ""}`}
               title="View details"
               onClick={() => { setThreadRootId(null); setIsDrawerOpen(!isDrawerOpen); }}
             >
@@ -1911,6 +1918,81 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
           .cw-send-btn { width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; }
           .cw-scheduled-bar { padding: 0.35rem 0.75rem; }
           .cw-file-name { max-width: 140px; }
+        }
+
+        /* ═══ JCAT look: chat window ═══ */
+        .cw-header {
+          height: 76px; padding: 0 1.5rem; border-bottom: none; position: relative; z-index: 6;
+          box-shadow: 0 1px 0 var(--border-subtle), 0 8px 24px -18px rgba(7, 21, 15, 0.35);
+        }
+        .cw-header-left--clickable { padding: 0.3rem 0.6rem 0.3rem 0.3rem; border-radius: 16px; }
+        .cw-header-left--clickable:hover { background: var(--bg-hover); }
+        .cw-title { font-size: 1.06rem; font-weight: 700; letter-spacing: -0.015em; }
+        .cw-status { font-size: 0.76rem; color: var(--text-muted); font-weight: 500; }
+        .cw-status--online { color: var(--success); }
+        .cw-group-avatar { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, var(--accent-soft), var(--accent-muted)); }
+        .cw-header-actions { gap: 0.3rem; }
+        .cw-action-btn {
+          width: 42px; height: 42px; border-radius: 50%; background: transparent; color: var(--text-primary);
+          transition: background 0.18s, color 0.18s, transform 0.18s;
+        }
+        .cw-action-btn:hover:not(:disabled) { background: var(--bg-tertiary); color: var(--text-primary); }
+        .cw-action-btn:active:not(:disabled) { transform: scale(0.93); }
+        .cw-action-btn--active { background: var(--accent-soft); color: var(--accent); }
+        .cw-action-btn--primary { background: transparent; color: var(--text-primary); }
+        .cw-action-btn--primary:hover:not(:disabled) { background: var(--bg-tertiary); }
+        .cw-action-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+        .cw-body { padding: 1.25rem 1.75rem; }
+        .cw-date-divider { margin: 1.1rem 0 0.9rem; }
+        .cw-date-divider::before { display: none; }
+        .cw-date-divider span {
+          background: var(--bg-tertiary); border: none; box-shadow: none; border-radius: 8px;
+          padding: 0.25rem 0.7rem; font-size: 0.72rem; font-weight: 600; color: var(--text-secondary);
+        }
+        .cw-unread-divider { background: transparent; margin: 0.9rem 0; position: relative; }
+        .cw-unread-divider::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--accent-muted); }
+        .cw-unread-divider span { position: relative; background: var(--accent-soft); padding: 0.2rem 0.75rem; border-radius: 999px; font-size: 0.66rem; }
+
+        .cw-input-area { padding: 0.85rem 1.5rem 1rem; border-top: none; box-shadow: 0 -1px 0 var(--border-subtle); }
+        .cw-form { gap: 0.5rem; align-items: flex-end; }
+        .cw-input-btn { color: var(--text-secondary); padding: 0.55rem; border-radius: 50%; transition: background 0.18s, color 0.18s; }
+        .cw-input-btn:hover { color: var(--text-primary); background: var(--bg-tertiary); }
+        .cw-text-input {
+          background: var(--bg-input); border: 1.5px solid transparent; border-radius: 22px;
+          padding: 0.72rem 2.9rem 0.72rem 1.1rem; font-size: 0.9375rem; min-height: 46px;
+          transition: border-color 0.18s, background 0.18s, box-shadow 0.18s;
+        }
+        .cw-text-input::placeholder { color: var(--text-faint); }
+        .cw-text-input:focus { border-color: var(--accent); background: var(--bg-primary); box-shadow: 0 0 0 4px var(--accent-soft); }
+        .cw-send-btn {
+          width: 46px; height: 46px; border-radius: 50%; flex-shrink: 0;
+          background: var(--accent-gradient); box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--accent) 90%, transparent);
+          transition: transform 0.18s, box-shadow 0.18s, opacity 0.18s;
+        }
+        .cw-send-btn:hover:not(:disabled) { background: var(--accent-gradient); transform: translateY(-1px); }
+        .cw-send-btn:active:not(:disabled) { transform: scale(0.93); }
+        .cw-send-btn:disabled { opacity: 0.35; box-shadow: none; }
+        .cw-jump-btn { border: none; box-shadow: var(--shadow-lg); }
+        .cw-jump-badge { background: var(--danger); }
+
+        /* Attach menu: soft chips like a share sheet */
+        .cw-more-menu { min-width: 250px; padding: 0.5rem; border-radius: 20px; box-shadow: var(--shadow-xl); animation: jc-pop 0.16s ease both; }
+        .cw-more-menu button { padding: 0.55rem 0.6rem; border-radius: 14px; font-weight: 600; }
+        .cw-more-icon { width: 40px; height: 40px; background: var(--bg-tertiary) !important; color: var(--text-secondary); }
+
+        @media (max-width: 768px) {
+          .cw-hide-phone { display: none !important; }
+          .cw-header { height: 68px; padding: 0 0.6rem 0 0.4rem; padding-top: env(safe-area-inset-top); height: calc(68px + env(safe-area-inset-top)); }
+          .cw-back-btn { color: var(--text-primary); padding: 0.4rem; margin-left: 0; border-radius: 50%; }
+          .cw-header-left--clickable { padding: 0.25rem 0.4rem 0.25rem 0.15rem; }
+          .cw-status { max-width: 46vw; }
+          .cw-action-btn { width: 40px; height: 40px; }
+          .cw-body { padding: 0.9rem 0.85rem; }
+          .cw-input-area { padding: 0.55rem 0.6rem calc(0.6rem + env(safe-area-inset-bottom)); }
+          .cw-text-input { border-radius: 22px; }
+          .cw-send-btn { width: 46px; height: 46px; }
+          .cw-more-menu { position: fixed; left: 0.5rem; right: 0.5rem; bottom: calc(70px + env(safe-area-inset-bottom)); min-width: 0; }
         }
         .spin { animation: spin 0.7s linear infinite; }
         @keyframes spin { to { transform: rotate(360deg); } }

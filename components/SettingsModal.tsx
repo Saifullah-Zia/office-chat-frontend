@@ -298,7 +298,7 @@ export default function SettingsModal({ onClose, theme, setTheme }: SettingsModa
 
       <style>{`
         .stm-overlay {
-          position: fixed; inset: 0; z-index: 1000; background: rgba(15, 23, 42, 0.45);
+          position: fixed; inset: 0; z-index: 1000; background: rgba(3, 10, 7, 0.45);
           display: flex; align-items: center; justify-content: center; padding: 16px;
         }
         .stm-modal {
@@ -364,6 +364,47 @@ export default function SettingsModal({ onClose, theme, setTheme }: SettingsModa
           font-family: inherit; font-size: 0.72rem; font-weight: 600; color: var(--text-primary);
           background: var(--bg-tertiary); border: 1px solid var(--border); border-bottom-width: 2px;
           padding: 2px 7px; border-radius: 6px; white-space: nowrap;
+        }
+        /* premium skin */
+        .stm-overlay { background: rgba(3,10,7,0.5); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: jc-rise 0.2s ease both; }
+        .stm-modal { max-width: 500px; border: none; border-radius: 28px; background: var(--bg-secondary); box-shadow: 0 40px 90px -24px rgba(3,10,7,0.55); }
+        .stm-header { background: var(--ink, #07150f); border-bottom: none; padding: 1.1rem 1.1rem 1.1rem 1.4rem; }
+        .stm-header h3 { color: #fff; font-size: 1.15rem; font-weight: 800; letter-spacing: -0.01em; }
+        .stm-header h3 svg { display: none; }
+        .stm-close { width: 38px; height: 38px; border-radius: 50%; align-items: center; justify-content: center; color: #fff; border: 1px solid rgba(255,255,255,0.18); }
+        .stm-close:hover { background: rgba(255,255,255,0.1); }
+        .stm-body { padding: 1rem 1rem 1.4rem; gap: 0.9rem; border-radius: 28px 28px 0 0; margin-top: -14px; background: var(--bg-secondary); position: relative; }
+        .stm-section { background: var(--bg-primary); border-radius: 20px; padding: 0.4rem 1rem 0.75rem; box-shadow: var(--shadow-sm); }
+        .stm-section h4 { font-size: 0.7rem; color: var(--text-muted); margin: 0.6rem 0 0.6rem; }
+        .stm-row { padding: 0.55rem 0; font-size: 0.9rem; font-weight: 500; }
+        .stm-row + .stm-row { border-top: 1px solid var(--border); }
+        .stm-row > span:first-child { gap: 0.75rem; }
+        .stm-row > span:first-child > svg {
+          box-sizing: content-box; width: 18px; height: 18px; padding: 9px; border-radius: 50%; flex-shrink: 0;
+          background: var(--accent-soft); color: var(--accent);
+        }
+        .stm-row input[type="checkbox"] {
+          appearance: none; -webkit-appearance: none; flex-shrink: 0; cursor: pointer;
+          width: 46px; height: 28px; border-radius: 999px; background: var(--bg-tertiary); position: relative;
+          transition: background 0.2s; margin: 0;
+        }
+        .stm-row input[type="checkbox"]::after {
+          content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%;
+          background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.18); transition: transform 0.2s;
+        }
+        .stm-row input[type="checkbox"]:checked { background: var(--accent); }
+        .stm-row input[type="checkbox"]:checked::after { transform: translateX(18px); }
+        .stm-row input[type="checkbox"]:disabled { opacity: 0.5; cursor: not-allowed; }
+        .stm-seg { border-radius: 999px; padding: 4px; }
+        .stm-seg button { border-radius: 999px; padding: 0.55rem 0.6rem; }
+        .stm-wp { border-radius: 16px; height: 64px; }
+        .stm-btn { border-radius: 999px; padding: 0.45rem 1rem; background: var(--accent-gradient, var(--accent)); }
+        .stm-pill { padding: 3px 10px; }
+        @media (max-width: 768px) {
+          .stm-overlay { padding: 0; align-items: stretch; }
+          .stm-modal { max-width: none; max-height: none; height: 100dvh; border-radius: 0; }
+          .stm-header { padding: calc(1rem + env(safe-area-inset-top)) 1rem 1.6rem 1.25rem; }
+          .stm-body { flex: 1; padding-bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
         }
       `}</style>
     </div>

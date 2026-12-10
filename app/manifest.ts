@@ -11,7 +11,7 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     orientation: "any",
     background_color: "#ffffff",
-    theme_color: "#4f46e5",
+    theme_color: "#07150f",
     icons: [
       { src: "/jcat-icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/jcat-icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

@@ -186,38 +186,38 @@ export default function AddUserModal({ isOpen, onClose, onUserAdded }: AddUserMo
           padding: 1.5rem;
         }
         .modal-card {
-          width: 100%; max-width: 480px; background: #ffffff;
+          width: 100%; max-width: 480px; background: var(--bg-primary);
           border-radius: 1.25rem; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);
           overflow: hidden;
         }
         .modal-header {
           display: flex; align-items: center; justify-content: space-between;
-          padding: 1.25rem 1.5rem; border-bottom: 1px solid #f3f4f6;
+          padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border);
         }
         .modal-title-group { display: flex; align-items: center; gap: 0.75rem; }
         .modal-icon {
           width: 40px; height: 40px; border-radius: 10px;
-          background: #eef2ff; color: #4f7df3;
+          background: var(--accent-soft); color: var(--accent);
           display: flex; align-items: center; justify-content: center;
         }
-        .modal-title { font-size: 1.1rem; font-weight: 700; color: #111827; margin: 0; }
-        .modal-sub { font-size: 0.8125rem; color: #6b7280; margin: 0.1rem 0 0; }
-        .modal-close { background: none; border: none; color: #9ca3af; cursor: pointer; padding: 0.35rem; border-radius: 6px; }
+        .modal-title { font-size: 1.1rem; font-weight: 700; color: var(--text-primary); margin: 0; }
+        .modal-sub { font-size: 0.8125rem; color: var(--text-muted); margin: 0.1rem 0 0; }
+        .modal-close { background: none; border: none; color: var(--text-faint); cursor: pointer; padding: 0.35rem; border-radius: 6px; }
         .modal-body { padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem; }
         .modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
         .modal-field { display: flex; flex-direction: column; gap: 0.35rem; }
-        .modal-label { font-size: 0.8125rem; font-weight: 600; color: #374151; }
+        .modal-label { font-size: 0.8125rem; font-weight: 600; color: var(--text-secondary); }
         .modal-input {
-          width: 100%; padding: 0.6rem 0.875rem; border: 1.5px solid #e5e7eb;
-          border-radius: 0.625rem; font-size: 0.875rem; color: #111827; background: #fff;
+          width: 100%; padding: 0.6rem 0.875rem; border: 1.5px solid var(--border);
+          border-radius: 0.625rem; font-size: 0.875rem; color: var(--text-primary); background: var(--bg-primary);
           outline: none; box-sizing: border-box;
         }
         .modal-error {
-          font-size: 0.8125rem; color: #dc2626; background: #fef2f2;
-          border: 1px solid #fecaca; border-radius: 0.5rem; padding: 0.5rem 0.75rem; margin: 0;
+          font-size: 0.8125rem; color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, transparent);
+          border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent); border-radius: 0.5rem; padding: 0.5rem 0.75rem; margin: 0;
         }
         .modal-footer { display: flex; justify-content: flex-end; gap: 0.625rem; margin-top: 0.5rem; }
-        .btn-sec { padding: 0.6rem 1.125rem; background: #f3f4f6; color: #374151; border: none; border-radius: 0.625rem; font-size: 0.875rem; font-weight: 600; cursor: pointer; }
+        .btn-sec { padding: 0.6rem 1.125rem; background: var(--border); color: var(--text-secondary); border: none; border-radius: 0.625rem; font-size: 0.875rem; font-weight: 600; cursor: pointer; }
         .btn-pri { display: flex; align-items: center; gap: 0.375rem; padding: 0.6rem 1.25rem; background: #2c3e7a; color: #fff; border: none; border-radius: 0.625rem; font-size: 0.875rem; font-weight: 600; cursor: pointer; }
         .spin { animation: spin 0.7s linear infinite; }
         @keyframes spin { to { transform: rotate(360deg); } }

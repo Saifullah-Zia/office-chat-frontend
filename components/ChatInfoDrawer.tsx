@@ -1155,6 +1155,36 @@ export default function ChatInfoDrawer({
         }
         .cid-empty-state p { margin: 0.5rem 0 0; font-weight: 700; color: var(--text-secondary); }
         .cid-empty-state span { font-size: 0.8125rem; }
+        /* premium skin: ink header + hero, soft cards */
+        .cid-drawer { width: 360px; border-left: none; box-shadow: -12px 0 40px -24px rgba(7,21,15,0.25); }
+        .cid-header { background: var(--ink, #07150f); border-bottom: none; height: 68px; }
+        .cid-header h3 { color: #fff; font-weight: 800; }
+        .cid-close { width: 38px; height: 38px; border-radius: 50%; align-items: center; justify-content: center; color: #fff; border: 1px solid rgba(255,255,255,0.18); }
+        .cid-close:hover { background: rgba(255,255,255,0.1); color: #fff; }
+        .cid-content { padding: 0 0.85rem 1rem; gap: 0.85rem; }
+        .cid-hero {
+          margin: 0 -0.85rem; border: none; border-radius: 0 0 32px 32px; padding: 0.75rem 1rem 1.6rem;
+          background: radial-gradient(20rem 12rem at 50% 0%, rgba(38,179,160,0.25), transparent 70%), var(--ink, #07150f);
+          color: #fff;
+        }
+        .cid-hero .cid-name { color: #fff; font-size: 1.35rem; font-weight: 800; letter-spacing: -0.01em; }
+        .cid-hero .cid-sub { color: rgba(255,255,255,0.62); }
+        .cid-hero .cid-presence { color: rgba(255,255,255,0.5); }
+        .cid-hero .cid-presence--on { color: #5ee6a3; }
+        .cid-hero .cid-quick-actions { gap: 1rem; margin-top: 1rem; }
+        .cid-hero .cid-quick { min-width: 0; padding: 0; border: none; background: none; gap: 0.4rem; }
+        .cid-hero .cid-quick svg {
+          box-sizing: content-box; width: 20px; height: 20px; padding: 13px; border-radius: 50%;
+          background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.1); transition: background 0.15s;
+        }
+        .cid-hero .cid-quick:hover:not(:disabled) { background: none; }
+        .cid-hero .cid-quick:hover:not(:disabled) svg { background: var(--accent); border-color: transparent; }
+        .cid-hero .cid-quick span { color: rgba(255,255,255,0.75); font-size: 0.72rem; }
+        .cid-card { border: none; border-radius: 20px; padding: 0.9rem 1rem; box-shadow: var(--shadow-sm); }
+        .cid-section-title { color: var(--text-muted); }
+        @media (max-width: 768px) {
+          .cid-header { height: calc(64px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); }
+        }
       `}</style>
     </aside>
   );

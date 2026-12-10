@@ -156,7 +156,7 @@ export default function TicketControl({ conv }: { conv: ConversationResponse }) 
         .tkc-more { font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
         .tkc-pop {
           position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; width: 270px; max-height: 70vh; overflow-y: auto;
-          background: var(--bg-primary); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 16px 40px rgba(15,23,42,0.18);
+          background: var(--bg-primary); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 16px 40px rgba(3, 10, 7,0.18);
           padding: 0.75rem; display: flex; flex-direction: column; gap: 0.55rem;
         }
         .tkc-head { display: flex; align-items: center; justify-content: space-between; font-size: 0.9rem; color: var(--text-primary); }

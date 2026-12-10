@@ -190,7 +190,7 @@ export default function ProfileEditModal({ onClose }: { onClose: () => void }) {
       </div>
 
       <style>{`
-        .pem-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(15, 23, 42, 0.55); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+        .pem-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(3, 10, 7, 0.55); display: flex; align-items: center; justify-content: center; padding: 1rem; }
         .pem-card { width: 100%; max-width: 400px; max-height: 92vh; overflow-y: auto; background: var(--bg-primary); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
         .pem-header { display: flex; align-items: center; justify-content: space-between; padding: 0.9rem 1rem; border-bottom: 1px solid var(--border); }
         .pem-header h3 { margin: 0; display: flex; align-items: center; gap: 0.45rem; font-size: 1rem; color: var(--text-primary); }

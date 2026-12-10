@@ -61,7 +61,7 @@ export default function SummaryModal({ conversationId, title, onClose }: {
         </footer>
       </div>
       <style>{`
-        .smm-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(15, 23, 42, 0.55); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+        .smm-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(3, 10, 7, 0.55); display: flex; align-items: center; justify-content: center; padding: 1rem; }
         .smm-card { width: 100%; max-width: 520px; max-height: 85vh; display: flex; flex-direction: column; background: var(--bg-primary); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-lg, 0 20px 40px rgba(0,0,0,0.2)); }
         .smm-header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.9rem 1rem; border-bottom: 1px solid var(--border); }
         .smm-header h3 { margin: 0; display: flex; align-items: center; gap: 0.45rem; font-size: 0.98rem; color: var(--text-primary); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

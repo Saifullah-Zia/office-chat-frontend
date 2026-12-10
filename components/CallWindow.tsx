@@ -281,20 +281,20 @@ export default function CallWindow({
         <style>{`
           .clw-mini {
             position: fixed; right: 20px; bottom: 20px; z-index: 1000; width: ${MINI_W}px; height: ${MINI_H}px;
-            display: flex; flex-direction: column; border-radius: 16px; overflow: hidden; background: #0f172a; color: #f8fafc;
-            border: 1px solid #334155; box-shadow: 0 18px 40px rgba(0,0,0,0.45); cursor: grab; touch-action: none; user-select: none;
+            display: flex; flex-direction: column; border-radius: 20px; overflow: hidden; background: #07150f; color: #f8fafc;
+            border: 1px solid #1d3a2f; box-shadow: 0 18px 40px rgba(0,0,0,0.45); cursor: grab; touch-action: none; user-select: none;
           }
           .clw-mini:active { cursor: grabbing; }
-          .clw-mini-video { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background: #020617; }
+          .clw-mini-video { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background: #030a07; }
           .clw-mini-video video { width: 100%; height: 100%; }
-          .clw-mini-tag { position: absolute; top: 6px; left: 6px; display: inline-flex; align-items: center; gap: 0.25rem; padding: 2px 6px; border-radius: 999px; background: rgba(15,23,42,0.8); font-size: 0.65rem; }
-          .clw-mini-bar { display: flex; align-items: center; gap: 0.3rem; padding: 0.4rem 0.5rem; border-top: 1px solid #1e293b; }
+          .clw-mini-tag { position: absolute; top: 6px; left: 6px; display: inline-flex; align-items: center; gap: 0.25rem; padding: 2px 6px; border-radius: 999px; background: rgba(7,21,15,0.8); font-size: 0.65rem; }
+          .clw-mini-bar { display: flex; align-items: center; gap: 0.3rem; padding: 0.4rem 0.5rem; border-top: 1px solid #10241c; }
           .clw-mini-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
           .clw-mini-text b { font-size: 0.78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
           .clw-mini-text small { font-size: 0.65rem; color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-          .clw-mini-btn { width: 30px; height: 30px; border-radius: 50%; border: none; background: #1e293b; color: #f8fafc; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
-          .clw-mini-btn--off { background: #f8fafc; color: #0f172a; }
-          .clw-mini-btn--end { background: #dc2626; }
+          .clw-mini-btn { width: 30px; height: 30px; border-radius: 50%; border: none; background: #10241c; color: #f8fafc; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+          .clw-mini-btn--off { background: #f8fafc; color: #07150f; }
+          .clw-mini-btn--end { background: #f04a4c; }
           @media (max-width: 480px) { .clw-mini { right: 12px; bottom: 76px; } }
         `}</style>
       </div>
@@ -528,49 +528,49 @@ export default function CallWindow({
 
       <style>{`
         .clw-overlay {
-          position: fixed; inset: 0; z-index: 1000; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(12px);
+          position: fixed; inset: 0; z-index: 1000; background: rgba(7,21,15, 0.85); backdrop-filter: blur(12px);
           display: flex; align-items: center; justify-content: center; padding: 1rem;
         }
         .clw-card {
-          width: 100%; max-width: 760px; height: min(520px, 92vh); background: #0f172a; border-radius: 24px;
-          overflow: hidden; display: flex; flex-direction: column; position: relative; border: 1px solid #334155;
+          width: 100%; max-width: 760px; height: min(520px, 92vh); background: #07150f; border-radius: 24px;
+          overflow: hidden; display: flex; flex-direction: column; position: relative; border: 1px solid #1d3a2f;
           box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); color: #f8fafc;
         }
         .clw-card--group { max-width: 1040px; height: min(680px, 94vh); }
         .clw-topbar {
           display: flex; align-items: center; gap: 0.5rem; padding: 0.7rem 1rem; font-size: 0.85rem; font-weight: 600;
-          border-bottom: 1px solid #1e293b; min-width: 0;
+          border-bottom: 1px solid #10241c; min-width: 0;
         }
         .clw-minimize { margin-left: auto; background: none; border: none; color: #cbd5e1; cursor: pointer; display: flex; padding: 0.3rem; border-radius: 6px; }
-        .clw-minimize:hover { background: #1e293b; color: #fff; }
+        .clw-minimize:hover { background: #10241c; color: #fff; }
         .clw-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .clw-dot { color: #60a5fa; }
+        .clw-dot { color: #5ed3c1; }
         .clw-rec { display: flex; align-items: center; justify-content: center; gap: 0.4rem; flex-shrink: 0; padding: 0.25rem 0.75rem; background: #450a0a; color: #fecaca; font-size: 0.75rem; font-weight: 600; }
         .clw-rec-dot { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; }
         .clw-mini-rec { color: #f87171; font-weight: 600; }
-        .clw-status { color: #93c5fd; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .clw-status { color: #5ed3c1; font-variant-numeric: tabular-nums; white-space: nowrap; }
         .clw-sharing-pill { margin-left: auto; background: #16a34a; color: #fff; font-size: 0.72rem; padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
-        .clw-stage { flex: 1; position: relative; background: #020617; display: flex; min-height: 0; }
+        .clw-stage { flex: 1; position: relative; background: #030a07; display: flex; min-height: 0; }
         .clw-stage > .clw-tile { flex: 1; border-radius: 0; }
         .clw-waiting { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; }
         .clw-waiting h3 { margin: 0; font-size: 1.35rem; }
-        .clw-waiting p { margin: 0; color: #60a5fa; font-weight: 600; }
-        .clw-avatar-ring { padding: 8px; border-radius: 50%; background: rgba(59,130,246,0.15); box-shadow: 0 0 30px rgba(59,130,246,0.2); }
+        .clw-waiting p { margin: 0; color: #5ed3c1; font-weight: 600; }
+        .clw-avatar-ring { padding: 8px; border-radius: 50%; background: rgba(38,179,160,0.15); box-shadow: 0 0 30px rgba(38,179,160,0.2); }
         .clw-pip {
           position: absolute; bottom: 1rem; right: 1rem; width: 168px; height: 112px; border-radius: 12px;
-          overflow: hidden; border: 2px solid #3b82f6; background: #1e293b;
+          overflow: hidden; border: 2px solid #26b3a0; background: #10241c;
         }
-        .clw-grid { flex: 1; min-height: 0; display: grid; gap: 8px; padding: 8px; background: #020617; }
+        .clw-grid { flex: 1; min-height: 0; display: grid; gap: 8px; padding: 8px; background: #030a07; }
         .clw-grid--1, .clw-grid--2 { grid-template-columns: repeat(2, 1fr); }
         .clw-grid--3, .clw-grid--4 { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 1fr; }
         .clw-grid--5, .clw-grid--6 { grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; }
         .clw-grid--7, .clw-grid--8, .clw-grid--9 { grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; }
         .clw-tile {
-          position: relative; background: #1e293b; border-radius: 14px; overflow: hidden; min-height: 0;
+          position: relative; background: #10241c; border-radius: 14px; overflow: hidden; min-height: 0;
           display: flex; align-items: center; justify-content: center; border: 2px solid transparent;
           transition: border-color 0.15s;
         }
-        .clw-tile--speaking { border-color: #22c55e; }
+        .clw-tile--speaking { border-color: #26b3a0; box-shadow: 0 0 0 3px rgba(38,179,160,0.25); }
         .clw-tile--waiting p { color: #94a3b8; font-size: 0.85rem; }
         .clw-tile-avatar { display: flex; align-items: center; justify-content: center; }
         .clw-video { width: 100%; height: 100%; background: #000; }
@@ -578,12 +578,12 @@ export default function CallWindow({
         .clw-signal i { display: block; width: 3px; border-radius: 1px; }
         .clw-unstable {
           display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 1rem;
-          background: rgba(234, 179, 8, 0.15); color: #fde68a; font-size: 0.8rem; border-bottom: 1px solid #1e293b;
+          background: rgba(234, 179, 8, 0.15); color: #fde68a; font-size: 0.8rem; border-bottom: 1px solid #10241c;
         }
         .clw-unstable button { margin-left: auto; background: none; border: 1px solid #fde68a; color: #fde68a; border-radius: 999px; padding: 0.15rem 0.6rem; font-size: 0.75rem; cursor: pointer; }
         .clw-tile-name {
           position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 4px;
-          background: rgba(15,23,42,0.75); padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 600;
+          background: rgba(7,21,15,0.75); padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 600;
           max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
         }
         .clw-present { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.5rem; padding: 0.5rem; }
@@ -591,29 +591,29 @@ export default function CallWindow({
         .clw-present-stage video { width: 100%; height: 100%; }
         .clw-fullscreen-btn {
           position: absolute; top: 0.6rem; right: 0.6rem; z-index: 2; display: inline-flex; align-items: center; gap: 0.35rem;
-          padding: 0.35rem 0.7rem; border-radius: 999px; border: none; background: rgba(15, 23, 42, 0.8); color: #f8fafc;
+          padding: 0.35rem 0.7rem; border-radius: 999px; border: none; background: rgba(7,21,15, 0.8); color: #f8fafc;
           font-size: 0.78rem; font-weight: 600; cursor: pointer;
         }
-        .clw-fullscreen-btn:hover { background: #4f46e5; }
+        .clw-fullscreen-btn:hover { background: var(--accent); }
         .clw-present-stage:fullscreen { border-radius: 0; background: #000; }
         .clw-present-stage:fullscreen video { object-fit: contain; }
         .clw-present-label {
           position: absolute; top: 0.6rem; left: 0.6rem; display: inline-flex; align-items: center; gap: 0.35rem;
-          padding: 0.3rem 0.65rem; border-radius: 999px; background: rgba(15, 23, 42, 0.75); font-size: 0.78rem; font-weight: 600;
+          padding: 0.3rem 0.65rem; border-radius: 999px; background: rgba(7,21,15, 0.75); font-size: 0.78rem; font-weight: 600;
         }
         .clw-strip { display: flex; gap: 0.5rem; height: 110px; flex-shrink: 0; overflow-x: auto; }
         .clw-strip .clw-tile { width: 160px; min-width: 160px; height: 100%; }
         .clw-devices-wrap { position: relative; }
         .clw-card { position: relative; }
-        .clw-people-btn { display: inline-flex; align-items: center; gap: 0.3rem; margin-left: auto; background: #1e293b; border: none; color: #e2e8f0; border-radius: 999px; padding: 0.25rem 0.6rem; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
-        .clw-people-btn--on { background: #4f46e5; color: #fff; }
+        .clw-people-btn { display: inline-flex; align-items: center; gap: 0.3rem; margin-left: auto; background: #10241c; border: none; color: #e2e8f0; border-radius: 999px; padding: 0.25rem 0.6rem; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+        .clw-people-btn--on { background: var(--accent); color: #fff; }
         .clw-chat-btn { margin-left: 0.25rem; position: relative; }
         .clw-chat-badge { position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: #ef4444; color: #fff; font-size: 0.62rem; display: flex; align-items: center; justify-content: center; }
         .clw-people-hands { margin-left: 0.2rem; }
         .clw-people + .clw-minimize, .clw-people-btn + .clw-minimize { margin-left: 0.25rem; }
         .clw-people {
           position: absolute; top: 49px; right: 0; bottom: 84px; width: 270px; max-width: 85%; z-index: 4;
-          background: rgba(15, 23, 42, 0.97); border-left: 1px solid #1e293b; padding: 0.75rem; overflow-y: auto;
+          background: rgba(7,21,15, 0.97); border-left: 1px solid #10241c; padding: 0.75rem; overflow-y: auto;
         }
         .clw-people h4 { margin: 0 0 0.5rem; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8; }
         .clw-people ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.45rem; }
@@ -634,22 +634,48 @@ export default function CallWindow({
           box-shadow: 0 20px 40px rgba(0,0,0,0.4); z-index: 5;
         }
         .clw-controls {
-          height: 72px; background: #1e293b; display: flex; align-items: center; justify-content: center; gap: 1.25rem;
-          border-top: 1px solid #334155; flex-shrink: 0;
+          height: 72px; background: #10241c; display: flex; align-items: center; justify-content: center; gap: 1.25rem;
+          border-top: 1px solid #1d3a2f; flex-shrink: 0;
         }
         .clw-btn {
-          width: 46px; height: 46px; border-radius: 50%; border: none; background: #334155; color: #f8fafc;
+          width: 46px; height: 46px; border-radius: 50%; border: none; background: #1d3a2f; color: #f8fafc;
           display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.15s, transform 0.15s;
         }
         .clw-btn:hover:not(:disabled) { transform: scale(1.05); }
         .clw-btn:disabled { opacity: 0.4; cursor: not-allowed; }
         .clw-btn--off { background: #dc2626; color: #fff; }
-        .clw-btn--active { background: #16a34a; color: #fff; }
+        .clw-btn--active { background: var(--accent); color: #fff; }
         .clw-btn--hangup { background: #ef4444; color: #fff; }
         .clw-btn--hangup:hover { background: #dc2626; }
+        /* premium call chrome */
+        .clw-card {
+          background: radial-gradient(40rem 20rem at 50% -10%, rgba(38,179,160,0.22), transparent 70%), linear-gradient(180deg, #0c1d17, #050e0a);
+          border-color: rgba(255,255,255,0.07); border-radius: 28px; box-shadow: 0 40px 100px -24px rgba(0,0,0,0.75);
+        }
+        .clw-topbar { border-bottom-color: rgba(255,255,255,0.06); padding: 0.85rem 1.1rem; }
+        .clw-stage, .clw-grid { background: transparent; }
+        .clw-tile { background: rgba(255,255,255,0.05); border-radius: 18px; }
+        .clw-waiting h3 { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.01em; }
+        .clw-avatar-ring { padding: 8px; background: rgba(38,179,160,0.18); box-shadow: 0 0 0 14px rgba(38,179,160,0.07), 0 0 0 30px rgba(38,179,160,0.04); }
+        .clw-controls {
+          height: 92px; background: transparent; border-top: none; gap: 1rem;
+        }
+        .clw-btn {
+          width: 52px; height: 52px; background: rgba(255,255,255,0.1); color: #fff;
+          backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.08);
+        }
+        .clw-btn:hover:not(:disabled) { background: rgba(255,255,255,0.16); }
+        .clw-btn--off { background: #fff; color: #07150f; }
+        .clw-btn--off:hover:not(:disabled) { background: #e8efed; }
+        .clw-btn--active { background: var(--accent); border-color: transparent; }
+        .clw-btn--hangup { width: 62px; height: 62px; background: #f04a4c; border-color: transparent; box-shadow: 0 12px 28px -8px rgba(240,74,76,0.7); }
+        .clw-btn--hangup:hover:not(:disabled) { background: #e03a3c; }
+        .clw-pip { border: 2px solid rgba(255,255,255,0.25); border-radius: 16px; box-shadow: 0 12px 30px rgba(0,0,0,0.45); }
         @media (max-width: 640px) {
           .clw-overlay { padding: 0; }
-          .clw-card, .clw-card--group { height: 100svh; max-width: none; border-radius: 0; }
+          .clw-card, .clw-card--group { height: 100svh; max-width: none; border-radius: 0; border: none; }
+          .clw-controls { height: calc(96px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); gap: 0.75rem; }
+          .clw-topbar { padding-top: calc(0.85rem + env(safe-area-inset-top)); }
           .clw-grid--3, .clw-grid--4, .clw-grid--5, .clw-grid--6, .clw-grid--7, .clw-grid--8, .clw-grid--9 { grid-template-columns: repeat(2, 1fr); }
           .clw-pip { width: 110px; height: 150px; }
         }

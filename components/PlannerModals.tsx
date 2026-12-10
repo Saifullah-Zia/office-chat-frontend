@@ -113,7 +113,7 @@ function Shell({ title, icon, onClose, children, footer }: {
         {footer && <footer className="plm-footer">{footer}</footer>}
       </div>
       <style>{`
-        .plm-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(15,23,42,0.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+        .plm-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(3, 10, 7,0.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
         .plm-modal { width: 100%; max-width: 440px; max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; background: var(--bg-primary); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-lg, 0 20px 50px rgba(0,0,0,0.25)); }
         .plm-header { display: flex; align-items: center; justify-content: space-between; padding: 0.85rem 1rem; border-bottom: 1px solid var(--border); }
         .plm-header h3 { display: flex; align-items: center; gap: 0.45rem; margin: 0; font-size: 1rem; color: var(--text-primary); }

@@ -166,7 +166,7 @@ export default function IdleLock({ inCall, ringing }: { inCall: boolean; ringing
         .ilk-card {
           width: min(360px, 100%); display: flex; flex-direction: column; align-items: center; gap: 0.7rem;
           padding: 1.75rem 1.5rem; border-radius: 18px; background: var(--bg-primary, #fff);
-          border: 1px solid var(--border, #e2e8f0); box-shadow: 0 20px 50px rgba(15, 23, 42, 0.15);
+          border: 1px solid var(--border, #e2e8f0); box-shadow: 0 20px 50px rgba(3, 10, 7, 0.15);
         }
         .ilk-icon { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent); margin-bottom: 0.25rem; }
         .ilk-card h2 { margin: 0.25rem 0 0; font-size: 1.15rem; color: var(--text-primary); }

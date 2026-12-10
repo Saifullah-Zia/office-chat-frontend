@@ -94,8 +94,8 @@ export default function EmojiPicker({ onSelectEmoji, onClose }: EmojiPickerProps
           white-space: nowrap;
         }
         .ep-tab--active {
-          background: #e0e7ff;
-          color: #4f46e5;
+          background: var(--accent-muted);
+          color: var(--accent);
         }
         .ep-grid {
           display: grid;

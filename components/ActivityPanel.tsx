@@ -259,7 +259,7 @@ export default function ActivityPanel({ initialTab, onClose, onChanged }: Activi
       )}
 
       <style>{`
-        .acp-backdrop { position: fixed; inset: 0; z-index: 900; background: rgba(15,23,42,0.3); }
+        .acp-backdrop { position: fixed; inset: 0; z-index: 900; background: rgba(3, 10, 7,0.3); }
         .acp {
           position: fixed; top: 0; right: 0; bottom: 0; z-index: 901; width: min(420px, 100vw);
           background: var(--bg-primary); border-left: 1px solid var(--border); display: flex; flex-direction: column;

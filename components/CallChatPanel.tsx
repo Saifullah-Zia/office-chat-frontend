@@ -89,22 +89,22 @@ export default function CallChatPanel({ conversationId }: { conversationId: numb
       <style>{`
         .ccp {
           position: absolute; top: 49px; right: 0; bottom: 84px; width: 300px; max-width: 90%; z-index: 4;
-          display: flex; flex-direction: column; background: rgba(15, 23, 42, 0.97); border-left: 1px solid #1e293b;
+          display: flex; flex-direction: column; background: rgba(3, 10, 7, 0.97); border-left: 1px solid #10241c;
         }
         .ccp-list { flex: 1; overflow-y: auto; padding: 0.75rem; display: flex; flex-direction: column; gap: 0.35rem; }
         .ccp-empty { margin: auto 0; text-align: center; font-size: 0.8rem; color: #94a3b8; }
         .ccp-msg { display: flex; flex-direction: column; align-items: flex-start; max-width: 100%; }
         .ccp-msg--mine { align-items: flex-end; }
         .ccp-name { font-size: 0.7rem; font-weight: 700; color: #94a3b8; margin: 0.35rem 0.2rem 0.1rem; }
-        .ccp-bubble { max-width: 92%; padding: 0.4rem 0.6rem; border-radius: 12px; background: #1e293b; color: #f1f5f9; font-size: 0.84rem; word-break: break-word; }
-        .ccp-msg--mine .ccp-bubble { background: #4f46e5; }
+        .ccp-bubble { max-width: 92%; padding: 0.4rem 0.6rem; border-radius: 12px; background: #10241c; color: #f1f5f9; font-size: 0.84rem; word-break: break-word; }
+        .ccp-msg--mine .ccp-bubble { background: var(--accent); }
         .ccp-bubble a { color: #a5b4fc; }
         .ccp-bubble time { display: block; text-align: right; font-size: 0.62rem; opacity: 0.6; margin-top: 0.1rem; }
         .ccp-file { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; opacity: 0.85; }
-        .ccp-form { display: flex; gap: 0.4rem; padding: 0.6rem; border-top: 1px solid #1e293b; }
-        .ccp-form input { flex: 1; min-width: 0; border: 1px solid #334155; background: #0f172a; color: #f8fafc; border-radius: 10px; padding: 0.5rem 0.65rem; font: inherit; font-size: 0.85rem; outline: none; }
-        .ccp-form input:focus { border-color: #6366f1; }
-        .ccp-form button { width: 36px; border: none; border-radius: 10px; background: #4f46e5; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+        .ccp-form { display: flex; gap: 0.4rem; padding: 0.6rem; border-top: 1px solid #10241c; }
+        .ccp-form input { flex: 1; min-width: 0; border: 1px solid #1d3a2f; background: #07150f; color: #f8fafc; border-radius: 10px; padding: 0.5rem 0.65rem; font: inherit; font-size: 0.85rem; outline: none; }
+        .ccp-form input:focus { border-color: var(--accent); }
+        .ccp-form button { width: 36px; border: none; border-radius: 10px; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
         .ccp-form button:disabled { opacity: 0.5; cursor: not-allowed; }
       `}</style>
     </aside>

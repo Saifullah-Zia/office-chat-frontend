@@ -68,11 +68,14 @@ export default function RegisterPage() {
 
   return (
     <div className="login-shell">
+      <div className="login-header">
+        {/* eslint-disable-next-line @next/next/no-img-element -- tiny static logo */}
+        <img src="/jcat-icon-192.png" alt="" width={64} height={64} className="login-logo" />
+        <h2>Create the first admin</h2>
+        <p>Set up your JCAT Connect workspace</p>
+      </div>
       <div className="login-card">
-        <div className="login-header">
-          <h2>Create First Admin Account</h2>
-          <p>Initialize your enterprise workspace</p>
-        </div>
+        <span className="login-handle" aria-hidden />
 
         {error && <div className="error-alert">{error}</div>}
 
@@ -104,29 +107,6 @@ export default function RegisterPage() {
         </div>
       </div>
 
-      <style>{`
-        .login-shell { min-height:100vh;width:100vw;display:flex;align-items:center;justify-content:center;background:#0f172a;padding:1.5rem; }
-        .login-card { width:100%;max-width:420px;background:#1e293b;border-radius:16px;padding:2.5rem;box-shadow:0 25px 50px -12px rgba(0,0,0,0.5);border:1px solid #334155; }
-        .login-header h2 { font-size:1.5rem;font-weight:700;color:#f8fafc;margin-bottom:0.5rem; }
-        .login-header p { font-size:0.875rem;color:#94a3b8;margin-bottom:1.5rem; }
-        .error-alert { background:rgba(239,68,68,0.1);border:1px solid #ef4444;color:#fca5a5;padding:0.75rem 1rem;border-radius:8px;font-size:0.875rem;margin-bottom:1.5rem; }
-        .login-form { display:flex;flex-direction:column;gap:1.25rem; }
-        .field-group { display:flex;flex-direction:column;gap:0.375rem; }
-        .field-group label { font-size:0.875rem;font-weight:500;color:#cbd5e1; }
-        .field-group input { width:100%;padding:0.75rem 1rem;background:#0f172a;border:1px solid #334155;border-radius:8px;color:#f8fafc;font-size:0.95rem;transition:border-color 0.2s; }
-        .field-group input:focus { border-color:#3b82f6; }
-        .password-wrapper { position:relative;display:flex;align-items:center; }
-        .eye-btn { position:absolute;right:0.75rem;color:#94a3b8; }
-        .eye-btn:hover { color:#f8fafc; }
-        .submit-btn { margin-top:0.5rem;width:100%;padding:0.875rem;background:#3b82f6;color:white;font-weight:600;border-radius:8px;display:flex;align-items:center;justify-content:center;gap:0.5rem;font-size:1rem;transition:background 0.2s; }
-        .submit-btn:hover:not(:disabled) { background:#2563eb; }
-        .submit-btn:disabled { opacity:0.7;cursor:not-allowed; }
-        .spinner { animation:spin 1s linear infinite; }
-        @keyframes spin { from{transform:rotate(0deg);}to{transform:rotate(360deg);} }
-        .login-footer { margin-top:1.5rem;text-align:center;font-size:0.875rem;color:#94a3b8; }
-        .login-footer a { color:#3b82f6;font-weight:500; }
-        .login-footer a:hover { text-decoration:underline; }
-      `}</style>
     </div>
   );
 }

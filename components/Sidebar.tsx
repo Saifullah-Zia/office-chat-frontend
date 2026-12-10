@@ -2,9 +2,9 @@
 
 import { useEffect, useState, useMemo, useCallback } from "react";
 import {
-  MessageSquare, Users, Search, LogOut, UsersRound, Moon, Sun, BellOff, Star, X, Shield, Contact,
+  Users, Search, LogOut, Moon, Sun, BellOff, Star, X, Shield, Contact,
   Pin, Archive, ArchiveRestore, MoreVertical, Phone, PhoneIncoming, PhoneOutgoing, PhoneMissed, Video,
-  Settings, ChevronLeft, CheckCheck, Bell, Hash,
+  Settings, ChevronLeft, CheckCheck, Bell, Hash, MessageCircle, Plus, UserRound, Smile, ChevronRight,
 } from "lucide-react";
 import ChannelBrowser from "./ChannelBrowser";
 import { useStore } from "@/lib/store";
@@ -537,95 +537,151 @@ export default function Sidebar() {
     setTab("chats");
   };
 
+  /* ── layout: navigation, "me" menu, people online ───────────────── */
+  const [meMenuOpen, setMeMenuOpen] = useState(false);
+  const totalUnread = conversations.reduce((n, c) => n + (c.archived ? 0 : c.unreadCount || 0), 0);
+  const onlinePeople = useMemo(
+    () => users.filter((u) => u.id !== userId && onlineUserIds.has(u.id)).slice(0, 24),
+    [users, userId, onlineUserIds],
+  );
+  const NAV = [
+    { key: "chats", label: "Messages", Icon: MessageCircle, badge: totalUnread },
+    { key: "calls", label: "Calls", Icon: Phone, badge: 0 },
+    { key: "directory", label: "Contacts", Icon: UserRound, badge: 0 },
+    { key: "starred", label: "Starred", Icon: Star, badge: 0 },
+  ] as const;
+  const goTo = (key: (typeof NAV)[number]["key"]) => (key === "calls" ? openCallsTab() : setTab(key));
+  const title = NAV.find((n) => n.key === tab)?.label ?? "Messages";
+  const closeMe = (then?: () => void) => { setMeMenuOpen(false); then?.(); };
+  const statusLine = userStatus ? `${userStatus.emoji} ${userStatus.text}` : "Available";
+
   /* ── render ──────────────────────────────────────────────────────── */
   return (
     <aside className="sb">
-      {/* brand */}
-      <div className="sb-brand">
-        <div className="sb-brand-left">
-          {/* eslint-disable-next-line @next/next/no-img-element -- tiny static logo */}
-          <img src="/jcat-icon-192.png" alt="" className="sb-logo" width={40} height={40} />
-          <h1>JCAT<br />Connect</h1>
+      {/* Desktop: slim brand rail on the left (on phones it becomes the bottom tab bar) */}
+      <nav className="sb-rail" aria-label="Main">
+        {/* eslint-disable-next-line @next/next/no-img-element -- tiny static logo */}
+        <img src="/jcat-icon-192.png" alt="JCAT Connect" className="sb-rail-logo" width={40} height={40} />
+        <div className="sb-rail-nav">
+          {NAV.map(({ key, label, Icon, badge }) => (
+            <button
+              key={key}
+              type="button"
+              className={`sb-rail-btn ${tab === key ? "sb-rail-btn--on" : ""}`}
+              onClick={() => goTo(key)}
+              title={label}
+              aria-label={label}
+              aria-current={tab === key ? "page" : undefined}
+            >
+              <Icon size={21} strokeWidth={tab === key ? 2.2 : 1.8} />
+              <span className="sb-rail-label">{label}</span>
+              {badge > 0 && <span className="sb-rail-badge">{badge > 99 ? "99+" : badge}</span>}
+            </button>
+          ))}
         </div>
-        <div className="sb-brand-actions">
-{userRole !== "PROVIDER" && (
+        <div className="sb-rail-bottom">
           <button
-            className="sb-icon-btn"
-            onClick={() => setIsChannelsOpen(true)}
-            title="Browse public channels"
-            aria-label="Browse public channels"
-          >
-            <Hash size={15} />
-          </button>
-)}
-          <button
-            className="sb-icon-btn sb-activity-btn"
+            type="button"
+            className="sb-rail-btn sb-rail-btn--sm"
             onClick={() => setActivityTab("mentions")}
             title="Activity: mentions, tasks, reminders, scheduled"
             aria-label={`Activity${activityCount > 0 ? ` (${activityCount} new)` : ""}`}
           >
-            <Bell size={15} />
-            {activityCount > 0 && <span className="sb-activity-badge">{activityCount > 99 ? "99+" : activityCount}</span>}
+            <Bell size={19} strokeWidth={1.8} />
+            {activityCount > 0 && <span className="sb-rail-badge">{activityCount > 99 ? "99+" : activityCount}</span>}
           </button>
-          {userRole === "ADMIN" && (
-            <button
-              className="sb-icon-btn sb-activity-btn"
-              onClick={() => openAdmin(openReports > 0 ? "reports" : "users")}
-              title={openReports > 0 ? `Admin Panel: ${openReports} open report${openReports === 1 ? "" : "s"}` : "Admin Panel (users, analytics, reports)"}
-              aria-label={`Admin Panel${openReports > 0 ? ` (${openReports} open reports)` : ""}`}
-            >
-              <Shield size={15} />
-              {openReports > 0 && <span className="sb-activity-badge">{openReports > 99 ? "99+" : openReports}</span>}
-            </button>
-          )}
-{userRole !== "PROVIDER" && (
-          <button className="sb-icon-btn sb-icon-btn--accent" onClick={() => setIsGroupOpen(true)} title="Create Group">
-            <UsersRound size={16} />
+          <button type="button" className="sb-rail-btn sb-rail-btn--sm" onClick={() => setIsSettingsOpen(true)} title="Settings (Ctrl + /)" aria-label="Settings">
+            <Settings size={19} strokeWidth={1.8} />
           </button>
-)}
+          <button type="button" className="sb-rail-me" onClick={() => setMeMenuOpen((v) => !v)} title="You: profile, status, theme, log out" aria-label="Your account" aria-expanded={meMenuOpen}>
+            <Avatar userId={userId} name={userName ?? "User"} size={40} />
+            <span className="sb-rail-me-status" aria-hidden="true">{userStatus ? userStatus.emoji : ""}</span>
+          </button>
         </div>
-      </div>
+      </nav>
 
-      {/* search */}
-      <div className="sb-search">
-        <Search size={15} className="sb-search-icon" />
-        <input
-          type="text"
-          placeholder="Filter conversations..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          aria-label="Filter conversations"
-        />
-        {/* Search everything (messages, files, people) lives here instead of in the header */}
-        <button
-          type="button"
-          className="sb-search-all"
-          onClick={() => setGlobalSearchOpen(true)}
-          title="Search all messages, files and people (Ctrl+K)"
-          aria-label="Search everything"
-        >
-          Ctrl K
-        </button>
-      </div>
+      <div className="sb-panel">
+        <header className="sb-head">
+          <div className="sb-head-row">
+            <button type="button" className="sb-circle-btn sb-phone-only" onClick={() => setGlobalSearchOpen(true)} aria-label="Search messages, files and people">
+              <Search size={19} />
+            </button>
+            <h1 className="sb-title">{title}</h1>
+            <div className="sb-head-actions">
+              {userRole !== "PROVIDER" && tab === "chats" && (
+                <button type="button" className="sb-circle-btn sb-desktop-only" onClick={() => setIsChannelsOpen(true)} title="Browse public channels" aria-label="Browse public channels">
+                  <Hash size={18} />
+                </button>
+              )}
+              {userRole !== "PROVIDER" && (
+                <button type="button" className="sb-circle-btn sb-circle-btn--accent sb-desktop-only" onClick={() => setIsGroupOpen(true)} title="New group" aria-label="New group">
+                  <Plus size={19} />
+                </button>
+              )}
+              <button
+                type="button"
+                className="sb-circle-btn sb-phone-only"
+                onClick={() => setActivityTab("mentions")}
+                aria-label={`Activity${activityCount > 0 ? ` (${activityCount} new)` : ""}`}
+              >
+                <Bell size={18} />
+                {activityCount > 0 && <span className="sb-rail-badge">{activityCount > 99 ? "99+" : activityCount}</span>}
+              </button>
+              <button type="button" className="sb-head-me sb-phone-only" onClick={() => setMeMenuOpen((v) => !v)} aria-label="Your account" aria-expanded={meMenuOpen}>
+                <Avatar userId={userId} name={userName ?? "User"} size={40} />
+              </button>
+            </div>
+          </div>
 
-      {/* tabs */}
-      <div className="sb-tabs">
-        <button className={`sb-tab ${tab === "chats" ? "sb-tab--on" : ""}`} onClick={() => setTab("chats")}>
-          <MessageSquare size={13} /> Chats
-        </button>
-        <button className={`sb-tab ${tab === "directory" ? "sb-tab--on" : ""}`} onClick={() => setTab("directory")}>
-          <Users size={13} /> Directory
-        </button>
-        <button className={`sb-tab ${tab === "starred" ? "sb-tab--on" : ""}`} onClick={() => setTab("starred")}>
-          <Star size={13} /> Starred ({starredMessages.length})
-        </button>
-        <button className={`sb-tab ${tab === "calls" ? "sb-tab--on" : ""}`} onClick={openCallsTab}>
-          <Phone size={13} /> Calls
-        </button>
-      </div>
+          {/* People online now (and your own status first), like stories */}
+          {tab === "chats" && (
+            <div className="sb-people" role="list" aria-label="Online now">
+              <button type="button" role="listitem" className="sb-person" onClick={() => setShowStatusModal(true)} title="Set your status">
+                <span className="sb-person-ring sb-person-ring--me">
+                  <Avatar userId={userId} name={userName ?? "You"} size={50} />
+                  <span className="sb-person-add">{userStatus ? userStatus.emoji : <Plus size={11} strokeWidth={3} />}</span>
+                </span>
+                <span className="sb-person-name">My status</span>
+              </button>
+              {onlinePeople.map((u) => (
+                <button key={u.id} type="button" role="listitem" className="sb-person" onClick={() => handleStartDirect(u.id)} title={`Message ${u.name}`}>
+                  <span className="sb-person-ring">
+                    <Avatar userId={u.id} name={u.name} size={50} online />
+                  </span>
+                  <span className="sb-person-name">{u.name.split(" ")[0]}</span>
+                </button>
+              ))}
+              {onlinePeople.length === 0 && <span className="sb-people-empty">No one else is online right now</span>}
+            </div>
+          )}
+        </header>
+
+        <div className="sb-sheet">
+          <span className="sb-sheet-handle" aria-hidden="true" />
+          {/* search */}
+          <div className="sb-search">
+            <Search size={16} className="sb-search-icon" />
+            <input
+              type="text"
+              placeholder={tab === "directory" ? "Search people…" : tab === "calls" ? "Search calls…" : "Search chats…"}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Filter conversations"
+            />
+            {/* Search everything (messages, files, people) */}
+            <button
+              type="button"
+              className="sb-search-all"
+              onClick={() => setGlobalSearchOpen(true)}
+              title="Search all messages, files and people (Ctrl+K)"
+              aria-label="Search everything"
+            >
+              Ctrl K
+            </button>
+          </div>
 
       {/* list */}
-      <div className="sb-list">
+      <div className="sb-list" key={tab}>
         {tab === "chats" ? (
           <>
           {/* Labels & status filter: only once some chat uses them */}
@@ -684,10 +740,10 @@ export default function Sidebar() {
                   <div className="sb-item-avatar">
                     {conv.type === "GROUP" ? (
                       <div className="sb-group-icon">
-                        <Users size={20} />
+                        <Users size={21} />
                       </div>
                     ) : (
-                      <Avatar userId={other?.id} name={name} size={42} online={isOnline} />
+                      <Avatar userId={other?.id} name={name} size={48} online={isOnline} />
                     )}
                   </div>
                   <div className="sb-item-body">
@@ -782,9 +838,9 @@ export default function Sidebar() {
               return (
                 <div key={call.id} className="sb-item sb-call-item">
                   {conv?.type === "GROUP" ? (
-                    <div className="sb-group-icon"><Users size={20} /></div>
+                    <div className="sb-group-icon"><Users size={21} /></div>
                   ) : (
-                    <Avatar userId={other?.id} name={name} size={42} online={other ? onlineUserIds.has(other.id) : false} />
+                    <Avatar userId={other?.id} name={name} size={48} online={other ? onlineUserIds.has(other.id) : false} />
                   )}
                   <div className="sb-item-body">
                     <div className="sb-item-top">
@@ -825,7 +881,7 @@ export default function Sidebar() {
           ) : (
             filteredUsers.map((user) => (
               <button key={user.id} className="sb-item" onClick={() => handleStartDirect(user.id)}>
-                <Avatar userId={user.id} name={user.name} size={42} online={onlineUserIds.has(user.id)} />
+                <Avatar userId={user.id} name={user.name} size={48} online={onlineUserIds.has(user.id)} />
                 <div className="sb-item-body">
                   <div className="sb-item-top">
                     <span className="sb-item-name">{user.name}</span>
@@ -871,36 +927,80 @@ export default function Sidebar() {
         )}
       </div>
 
-      {/* user footer */}
-      <div className="sb-footer">
-        <div
-          className="sb-footer-avatar-wrap"
-          onClick={() => setShowProfileModal(true)}
-          title="Edit profile and photo"
-          role="button"
-          aria-label="Edit profile and photo"
-        >
-          <Avatar userId={userId} name={userName ?? "User"} size={36} />
-          <span className="sb-status-badge">{userStatus ? userStatus.emoji : "🟢"}</span>
         </div>
-        <div
-          className="sb-footer-info"
-          onClick={() => setShowStatusModal(true)}
-          title="Click to set work status"
-        >
-          <span className="sb-footer-name">{userName ?? "User"}</span>
-          <span className="sb-footer-status">
-            {userStatus ? `${userStatus.emoji} ${userStatus.text}` : `${userRole} • Available`}
-          </span>
-        </div>
-        <button className="sb-theme-toggle" onClick={() => setIsSettingsOpen(true)} title="Settings (Ctrl + /)" aria-label="Settings">
-          <Settings size={16} />
-        </button>
-        <button className="sb-theme-toggle" onClick={toggleTheme} title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>
-          {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
-        </button>
-        <button className="sb-logout" onClick={handleLogout} title="Log out"><LogOut size={16} /></button>
+
+        {/* Phones: new group as a floating button */}
+        {tab === "chats" && userRole !== "PROVIDER" && (
+          <button type="button" className="sb-fab" onClick={() => setIsGroupOpen(true)} aria-label="New group">
+            <Plus size={24} />
+          </button>
+        )}
+
+        {/* Phones: bottom tab bar */}
+        <nav className="sb-tabbar" aria-label="Main">
+          {NAV.map(({ key, label, Icon, badge }) => (
+            <button
+              key={key}
+              type="button"
+              className={`sb-tabbar-btn ${tab === key ? "sb-tabbar-btn--on" : ""}`}
+              onClick={() => goTo(key)}
+              aria-current={tab === key ? "page" : undefined}
+            >
+              <span className="sb-tabbar-icon">
+                <Icon size={22} strokeWidth={tab === key ? 2.2 : 1.7} />
+                {badge > 0 && <span className="sb-rail-badge">{badge > 99 ? "99+" : badge}</span>}
+              </span>
+              {label}
+            </button>
+          ))}
+        </nav>
       </div>
+
+      {/* You: profile, status, appearance, admin, log out */}
+      {meMenuOpen && (
+        <>
+          <div className="sb-me-backdrop" onClick={() => setMeMenuOpen(false)} />
+          <div className="sb-me-menu" role="menu" aria-label="Your account">
+            <button type="button" className="sb-me-head" onClick={() => closeMe(() => setShowProfileModal(true))}>
+              <Avatar userId={userId} name={userName ?? "User"} size={46} />
+              <span className="sb-me-who">
+                <strong>{userName ?? "User"}</strong>
+                <span>{statusLine}</span>
+              </span>
+              <ChevronRight size={16} />
+            </button>
+            <div className="sb-me-items">
+              <button type="button" role="menuitem" onClick={() => closeMe(() => setShowProfileModal(true))}>
+                <span className="sb-me-ico"><UserRound size={17} /></span> Edit profile &amp; photo
+              </button>
+              <button type="button" role="menuitem" onClick={() => closeMe(() => setShowStatusModal(true))}>
+                <span className="sb-me-ico"><Smile size={17} /></span> Set status
+              </button>
+              <button type="button" role="menuitem" onClick={() => closeMe(() => setIsSettingsOpen(true))}>
+                <span className="sb-me-ico"><Settings size={17} /></span> Settings
+              </button>
+              <button type="button" role="menuitem" onClick={() => closeMe(toggleTheme)}>
+                <span className="sb-me-ico">{theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}</span>
+                {theme === "dark" ? "Light mode" : "Dark mode"}
+              </button>
+              {userRole !== "PROVIDER" && (
+                <button type="button" role="menuitem" onClick={() => closeMe(() => setIsChannelsOpen(true))}>
+                  <span className="sb-me-ico"><Hash size={17} /></span> Public channels
+                </button>
+              )}
+              {userRole === "ADMIN" && (
+                <button type="button" role="menuitem" onClick={() => closeMe(() => openAdmin(openReports > 0 ? "reports" : "users"))}>
+                  <span className="sb-me-ico"><Shield size={17} /></span> Admin panel
+                  {openReports > 0 && <span className="sb-me-count">{openReports}</span>}
+                </button>
+              )}
+              <button type="button" role="menuitem" className="sb-me-danger" onClick={() => closeMe(handleLogout)}>
+                <span className="sb-me-ico"><LogOut size={17} /></span> Log out
+              </button>
+            </div>
+          </div>
+        </>
+      )}
 
       {isChannelsOpen && <ChannelBrowser onClose={() => setIsChannelsOpen(false)} />}
 
@@ -962,34 +1062,177 @@ export default function Sidebar() {
       />
 
       <style>{`
-        .sb { width:320px;height:100%;background:var(--bg-primary);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0; }
 
-        .sb-brand { padding:1rem 1rem 0.5rem;display:flex;align-items:center;justify-content:space-between;gap:0.5rem; }
-        .sb-brand-left { display:flex;align-items:center;gap:0.5rem;min-width:0;flex-shrink:1; }
-        .sb-logo { width:40px;height:40px;border-radius:10px;border:1px solid var(--border);flex-shrink:0; }
-        .sb-brand h1 { font-size:1rem;line-height:1.1;font-weight:800;color:var(--text-primary);margin:0;letter-spacing:-0.02em;white-space:nowrap; }
-        /* One row of header buttons; the title shrinks (ellipsis) before anything wraps */
-        .sb-brand-actions { display:flex;gap:0.25rem;flex-shrink:0; }
-        .sb-icon-btn { flex-shrink:0; }
+        /* ═══ Layout: ink rail (desktop) · panel · white sheet ═══ */
+        .sb { height:100%;display:flex;flex-shrink:0;background:var(--ink);position:relative; }
+        .sb-rail { width:76px;display:flex;flex-direction:column;align-items:center;padding:1rem 0 1rem;gap:1.25rem;flex-shrink:0; }
+        .sb-rail-logo { width:42px;height:42px;border-radius:13px;background:#fff;padding:3px;box-shadow:0 6px 18px -6px rgba(0,0,0,0.5); }
+        .sb-rail-nav { display:flex;flex-direction:column;gap:0.4rem;align-items:center; }
+        .sb-rail-bottom { margin-top:auto;display:flex;flex-direction:column;gap:0.4rem;align-items:center; }
+        .sb-rail-btn {
+          position:relative;width:52px;height:52px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+          color:var(--ink-muted);transition:background 0.18s, color 0.18s, transform 0.18s;
+        }
+        .sb-rail-btn:hover { background:var(--ink-hover);color:var(--ink-text); }
+        .sb-rail-btn:active { transform:scale(0.95); }
+        .sb-rail-btn--on { background:var(--accent);color:#fff;box-shadow:0 8px 20px -8px color-mix(in srgb, var(--accent) 80%, transparent); }
+        .sb-rail-btn--on:hover { background:var(--accent);color:#fff; }
+        .sb-rail-btn--sm { width:44px;height:44px;border-radius:14px; }
+        .sb-rail-label { font-size:0.56rem;font-weight:600;letter-spacing:0.01em;line-height:1; }
+        .sb-rail-btn--sm .sb-rail-label { display:none; }
+        .sb-rail-badge {
+          position:absolute;top:4px;right:4px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;
+          background:var(--danger);color:#fff;font-size:0.625rem;font-weight:700;display:flex;align-items:center;justify-content:center;
+          box-shadow:0 0 0 2px var(--ink);line-height:1;
+        }
+        .sb-rail-me { position:relative;margin-top:0.35rem;border-radius:50%;padding:2px;box-shadow:0 0 0 2px var(--ink-line);transition:box-shadow 0.18s; }
+        .sb-rail-me:hover, .sb-rail-me[aria-expanded="true"] { box-shadow:0 0 0 2px var(--accent); }
+        .sb-rail-me-status { position:absolute;right:-4px;bottom:-3px;font-size:0.8rem;line-height:1; }
+
+        .sb-panel {
+          width:344px;display:flex;flex-direction:column;min-height:0;background:var(--bg-primary);
+          border-radius:28px 0 0 28px;overflow:hidden;border-right:1px solid var(--border);
+        }
+        .sb-head { padding:1.25rem 1.25rem 0.25rem;flex-shrink:0; }
+        .sb-head-row { display:flex;align-items:center;gap:0.6rem;min-height:44px; }
+        .sb-title { flex:1;min-width:0;margin:0;font-size:1.5rem;font-weight:700;letter-spacing:-0.025em;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+        .sb-head-actions { display:flex;align-items:center;gap:0.45rem;flex-shrink:0; }
+        .sb-circle-btn {
+          position:relative;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;
+          color:var(--text-secondary);background:var(--bg-tertiary);transition:background 0.18s, color 0.18s, transform 0.18s;
+        }
+        .sb-circle-btn:hover { background:var(--bg-inset);color:var(--text-primary); }
+        .sb-circle-btn:active { transform:scale(0.94); }
+        .sb-circle-btn--accent { background:var(--accent);color:#fff; }
+        .sb-circle-btn--accent:hover { background:var(--accent-hover);color:#fff; }
+        .sb-circle-btn .sb-rail-badge { top:-3px;right:-3px;box-shadow:0 0 0 2px var(--bg-primary); }
+        .sb-head-me { border-radius:50%;flex-shrink:0; }
+        .sb-phone-only { display:none !important; }
+        .sb-fab { display:none; }
+
+        /* People online (stories row) */
+        .sb-people { display:flex;gap:0.85rem;overflow-x:auto;padding:1rem 0.1rem 0.6rem;scrollbar-width:none; }
+        .sb-people::-webkit-scrollbar { display:none; }
+        .sb-person { display:flex;flex-direction:column;align-items:center;gap:0.4rem;flex-shrink:0;width:58px;animation:jc-rise 0.35s ease both; }
+        .sb-person-ring { position:relative;padding:2.5px;border-radius:50%;background:conic-gradient(from 210deg, #26b3a0, #7fe0cf, #f6c453, #26b3a0);transition:transform 0.18s; }
+        .sb-person-ring > .av-wrap { box-shadow:0 0 0 2.5px var(--bg-primary);border-radius:50%; }
+        .sb-person:hover .sb-person-ring { transform:translateY(-2px); }
+        .sb-person-ring--me { background:var(--border); }
+        .sb-person-add {
+          position:absolute;right:-1px;bottom:-1px;width:19px;height:19px;border-radius:50%;background:var(--text-primary);color:var(--bg-primary);
+          display:flex;align-items:center;justify-content:center;font-size:0.65rem;box-shadow:0 0 0 2px var(--bg-primary);
+        }
+        .sb-person-name { font-size:0.74rem;font-weight:500;color:var(--text-secondary);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+        .sb-people-empty { align-self:center;font-size:0.76rem;color:var(--text-faint);white-space:nowrap; }
+
+        /* The sheet that holds the list */
+        .sb-sheet { flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg-primary); }
+        .sb-sheet-handle { display:none; }
+        .sb-search { margin:0.35rem 1.25rem 0.6rem;position:relative; }
+        .sb-search-icon { position:absolute;left:0.95rem;top:50%;transform:translateY(-50%);color:var(--text-faint);pointer-events:none; }
+        .sb-search input {
+          width:100%;height:44px;padding:0 4.2rem 0 2.6rem;background:var(--bg-input);border:1.5px solid transparent;border-radius:14px;
+          font-size:0.875rem;color:var(--text-primary);transition:border-color 0.18s, background 0.18s, box-shadow 0.18s;
+        }
+        .sb-search input::placeholder { color:var(--text-faint); }
+        .sb-search input:focus { border-color:var(--accent);background:var(--bg-primary);box-shadow:0 0 0 4px var(--accent-soft);outline:none; }
+        .sb-search-all {
+          position:absolute;right:0.5rem;top:50%;transform:translateY(-50%);padding:0.2rem 0.5rem;border-radius:8px;border:1px solid var(--border);
+          background:var(--bg-primary);color:var(--text-muted);font-size:0.66rem;font-weight:700;cursor:pointer;white-space:nowrap;letter-spacing:0.02em;
+        }
+        .sb-search-all:hover { color:var(--accent);border-color:var(--accent); }
+
+        .sb-list { flex:1;overflow-y:auto;padding:0.15rem 0.6rem 0.75rem;animation:jc-rise 0.25s ease both; }
+
+        /* Chat rows */
+        .sb-item {
+          display:flex;align-items:center;gap:0.85rem;padding:0.7rem 0.7rem;border-radius:18px;text-align:left;width:100%;cursor:pointer;
+          transition:background 0.15s;
+        }
+        .sb-item:hover { background:var(--bg-hover); }
+        .sb-item--active { background:var(--bg-active) !important; }
+        .sb-item--active .sb-item-name { color:var(--accent-hover); }
+        .sb-group-icon {
+          width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg, var(--accent-soft), var(--accent-muted));color:var(--accent);
+          display:flex;align-items:center;justify-content:center;flex-shrink:0;
+        }
+        .sb-item-name { font-size:0.95rem;font-weight:600;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-0.01em; }
+        .sb-item-time { font-size:0.7rem;color:var(--text-faint);flex-shrink:0;font-weight:500; }
+        .sb-item-preview { font-size:0.8rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0; }
+        .sb-badge {
+          background:var(--danger);color:#fff;font-size:0.68rem;font-weight:700;min-width:20px;height:20px;padding:0 6px;border-radius:999px;
+          display:inline-flex;align-items:center;justify-content:center;line-height:1;
+        }
+        .sb-badge--muted { background:var(--bg-inset);color:var(--text-muted); }
+
+        /* Phones: bottom tab bar (hidden on desktop) */
+        .sb-tabbar { display:none; }
+
+        /* "Me" menu */
+        .sb-me-backdrop { position:fixed;inset:0;z-index:1400; }
+        .sb-me-menu {
+          position:fixed;left:84px;bottom:14px;z-index:1401;width:280px;padding:0.5rem;border-radius:20px;
+          background:var(--surface-elevated);border:1px solid var(--border);box-shadow:var(--shadow-xl);animation:jc-pop 0.16s ease both;
+        }
+        .sb-me-head { width:100%;display:flex;align-items:center;gap:0.75rem;padding:0.6rem;border-radius:14px;text-align:left;color:var(--text-muted); }
+        .sb-me-head:hover { background:var(--bg-hover); }
+        .sb-me-who { flex:1;min-width:0;display:flex;flex-direction:column; }
+        .sb-me-who strong { font-size:0.95rem;color:var(--text-primary);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+        .sb-me-who span { font-size:0.76rem;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+        .sb-me-items { display:flex;flex-direction:column;border-top:1px solid var(--border);margin-top:0.35rem;padding-top:0.35rem; }
+        .sb-me-items button { display:flex;align-items:center;gap:0.7rem;padding:0.5rem 0.6rem;border-radius:12px;font-size:0.86rem;font-weight:500;color:var(--text-primary);text-align:left; }
+        .sb-me-items button:hover { background:var(--bg-hover); }
+        .sb-me-ico { width:34px;height:34px;border-radius:50%;background:var(--bg-tertiary);color:var(--text-secondary);display:flex;align-items:center;justify-content:center;flex-shrink:0; }
+        .sb-me-count { margin-left:auto;background:var(--danger);color:#fff;font-size:0.68rem;font-weight:700;padding:0.1rem 0.45rem;border-radius:999px; }
+        .sb-me-danger { color:var(--danger) !important; }
+        .sb-me-danger .sb-me-ico { background:var(--danger-soft);color:var(--danger); }
+
+        /* ═══ Phones: ink header + white sheet + bottom tab bar ═══ */
+        @media (max-width: 768px) {
+          .sb { flex-direction:column;width:100%; }
+          .sb-rail { display:none; }
+          .sb-panel { width:100%;flex:1;border-radius:0;border-right:none;background:var(--ink); }
+          .sb-phone-only { display:flex !important; }
+          .sb-desktop-only { display:none !important; }
+          .sb-panel { position:relative; }
+          .sb-fab {
+            display:flex;position:absolute;right:1.1rem;bottom:calc(78px + env(safe-area-inset-bottom));z-index:5;width:56px;height:56px;border-radius:18px;
+            align-items:center;justify-content:center;background:var(--accent-gradient);color:#fff;
+            box-shadow:0 14px 30px -12px color-mix(in srgb, var(--accent) 90%, transparent);transition:transform 0.18s;
+          }
+          .sb-fab:active { transform:scale(0.94); }
+          .sb-head { padding:max(env(safe-area-inset-top), 0.85rem) 1.1rem 0.4rem;color:var(--ink-text); }
+          .sb-title { text-align:center;font-size:1.15rem;font-weight:600;color:var(--ink-text);letter-spacing:-0.01em; }
+          .sb-circle-btn { background:transparent;color:var(--ink-text);box-shadow:inset 0 0 0 1.5px var(--ink-line); }
+          .sb-circle-btn:hover { background:var(--ink-hover);color:var(--ink-text); }
+          .sb-circle-btn--accent { background:var(--accent);box-shadow:none; }
+          .sb-circle-btn .sb-rail-badge { box-shadow:0 0 0 2px var(--ink); }
+          .sb-person-ring > .av-wrap { box-shadow:0 0 0 2.5px var(--ink); }
+          .sb-person-ring--me { background:var(--ink-line); }
+          .sb-person-add { background:#fff;color:var(--ink);box-shadow:0 0 0 2px var(--ink); }
+          .sb-person-name { color:var(--ink-text); }
+          .sb-people-empty { color:var(--ink-muted); }
+          .sb-person .av-dot { border-color:var(--ink) !important; }
+          .sb-sheet { border-radius:32px 32px 0 0;margin-top:0.35rem;box-shadow:0 -10px 30px -12px rgba(0,0,0,0.35); }
+          .sb-sheet-handle { display:block;width:36px;height:4px;border-radius:4px;background:var(--bg-inset);margin:0.6rem auto 0.4rem; }
+          .sb-search { margin:0.35rem 1.1rem 0.5rem; }
+          .sb-search-all { display:none; }
+          .sb-search input { padding-right:1rem;font-size:16px; }
+          .sb-list { padding:0 0.5rem 0.5rem; }
+          .sb-item { padding:0.75rem 0.7rem;gap:0.9rem; }
+          .sb-item-name { font-size:1.02rem; }
+          .sb-tabbar {
+            display:flex;justify-content:space-around;background:var(--bg-primary);border-top:1px solid var(--border);
+            padding:0.45rem 0.25rem max(env(safe-area-inset-bottom), 0.55rem);flex-shrink:0;
+          }
+          .sb-tabbar-btn { flex:1;display:flex;flex-direction:column;align-items:center;gap:0.25rem;font-size:0.72rem;font-weight:500;color:var(--text-muted);padding:0.25rem 0; }
+          .sb-tabbar-btn--on { color:var(--accent);font-weight:700; }
+          .sb-tabbar-icon { position:relative;display:flex; }
+          .sb-tabbar-icon .sb-rail-badge { top:-6px;right:-12px;box-shadow:0 0 0 2px var(--bg-primary); }
+          .sb-me-menu { left:auto;right:12px;bottom:auto;top:calc(max(env(safe-area-inset-top), 0.85rem) + 52px);width:min(300px, calc(100vw - 24px)); }
+        }
         .sb-org-link { display:flex;align-items:center;gap:0.5rem;width:calc(100% - 0.5rem);margin:0.25rem;padding:0.6rem 0.75rem;border-radius:10px;border:1px dashed var(--border);background:var(--bg-secondary);color:var(--accent);font-size:0.84rem;font-weight:600;cursor:pointer; }
         .sb-org-link:hover { background:var(--accent-soft); }
-        .sb-icon-btn { width:30px;height:30px;border-radius:8px;background:var(--bg-tertiary);color:var(--text-tertiary);display:flex;align-items:center;justify-content:center;transition:all 0.15s; }
-        .sb-icon-btn:hover { background:var(--bg-inset);color:var(--text-primary); }
-        .sb-icon-btn--accent { background:var(--accent-soft);color:var(--accent); }
-        .sb-icon-btn--accent:hover { background:var(--accent-muted); }
-
-        .sb-search { margin:0.5rem 1rem;position:relative; }
-        .sb-search-all { position:absolute;right:0.4rem;top:50%;transform:translateY(-50%);padding:0.15rem 0.45rem;border-radius:6px;border:1px solid var(--border);background:var(--bg-primary);color:var(--text-muted);font-size:0.68rem;font-weight:600;cursor:pointer;white-space:nowrap; }
-        .sb-search-all:hover { color:var(--accent);border-color:var(--accent); }
-        .sb-search-icon { position:absolute;left:0.75rem;top:50%;transform:translateY(-50%);color:var(--text-faint);pointer-events:none; }
-        .sb-search input { width:100%;padding:0.5rem 4rem 0.5rem 2.25rem;background:var(--bg-secondary);border:1.5px solid var(--border);border-radius:10px;font-size:0.8125rem;color:var(--text-primary);transition:border-color 0.15s; }
-        .sb-search input:focus { border-color:var(--accent);background:var(--bg-primary);outline:none; }
-
-        .sb-tabs { display:flex;gap:0.25rem;margin:0.25rem 1rem 0.5rem;background:var(--bg-tertiary);border-radius:10px;padding:3px; }
-        .sb-tab { flex:1;display:flex;align-items:center;justify-content:center;gap:0.3rem;padding:0.4rem;border-radius:8px;font-size:0.75rem;font-weight:600;color:var(--text-muted);transition:all 0.15s; cursor:pointer; }
-        .sb-tab--on { background:var(--bg-primary);color:var(--accent);box-shadow:var(--shadow-sm); }
-
-        .sb-list { flex:1;overflow-y:auto;padding:0 0.5rem; }
         .sb-empty { padding:3rem 1rem;text-align:center;font-size:0.8125rem;color:var(--text-faint); }
         .sb-tfilter { display:flex;gap:0.35rem;padding:0.4rem 0.75rem 0.5rem;overflow-x:auto;scrollbar-width:none; }
         .sb-tfilter::-webkit-scrollbar { display:none; }
@@ -998,11 +1241,6 @@ export default function Sidebar() {
         .sb-tfilter-dot { width:8px;height:8px;border-radius:50%; }
         .sb-item-tags { display:flex;align-items:center;gap:0.25rem;margin-top:0.3rem;overflow:hidden; }
         .sb-item-tags-more { font-size:0.68rem;font-weight:700;color:var(--text-muted); }
-
-        .sb-item { display:flex;align-items:center;gap:0.75rem;padding:0.6rem 0.625rem;border-radius:12px;text-align:left;transition:background 0.12s;width:100%;cursor:pointer; }
-        .sb-item:hover { background:var(--bg-hover); }
-        .sb-item--active { background:var(--bg-active) !important; }
-        .sb-tab { min-width:0;white-space:nowrap;font-size:0.6875rem; }
         .sb-activity-btn { position:relative; }
         .sb-activity-badge {
           position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;
@@ -1045,17 +1283,11 @@ export default function Sidebar() {
         }
         .sb-call-btn:hover { background:var(--accent-muted); }
         .sb-item-avatar { flex-shrink:0; }
-        .sb-group-icon { width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--accent-muted),var(--accent-deep));color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700; }
         .sb-item-body { flex:1;min-width:0;display:flex;flex-direction:column;gap:0.15rem; }
         .sb-item-top { display:flex;align-items:center;justify-content:space-between; }
-        .sb-item-name { font-size:0.875rem;font-weight:600;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
-        .sb-item-time { font-size:0.6875rem;color:var(--text-faint);flex-shrink:0; }
         .sb-item-bottom { display: flex; align-items: center; justify-content: space-between; margin-top: 0.1rem; }
-        .sb-item-preview { font-size: 0.8125rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px; }
         .sb-item-indicators { display: flex; align-items: center; gap: 0.35rem; }
         .sb-muted-icon { color: var(--text-muted); }
-        .sb-badge { background: var(--accent); color: var(--text-on-accent); font-size: 0.6875rem; font-weight: 700; padding: 0.1rem 0.35rem; border-radius: 999px; min-width: 1.1rem; text-align: center; }
-        .sb-badge--muted { background: var(--border); color: var(--text-muted); }
         .sb-item-role-pill { font-size:0.625rem;font-weight:600;color:var(--accent);background:var(--accent-soft);padding:0.1rem 0.4rem;border-radius:4px;flex-shrink:0; }
         .sb-item-status-pill {
           font-size: 0.65rem; font-weight: 600; background: var(--bg-tertiary);
@@ -1066,17 +1298,6 @@ export default function Sidebar() {
         .sb-item--starred { flex-direction:column;align-items:flex-start;gap:0.25rem;padding:0.65rem 0.75rem;border-bottom:1px solid var(--border-subtle); }
         .sb-item-sender { font-size:0.75rem;font-weight:600;color:var(--text-secondary); }
         .sb-item-starred-text { font-size:0.8125rem;color:var(--text-primary);margin:0;line-height:1.35;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden; }
-
-        .sb-footer { padding:0.75rem 1rem;border-top:1px solid var(--border);display:flex;align-items:center;gap:0.75rem; }
-        .sb-footer-avatar-wrap { position:relative;cursor:pointer;flex-shrink:0; }
-        .sb-status-badge { position:absolute;bottom:-2px;right:-2px;font-size:0.75rem;line-height:1; }
-        .sb-footer-info { flex:1;min-width:0;display:flex;flex-direction:column;cursor:pointer; }
-        .sb-footer-name { font-size:0.8125rem;font-weight:600;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
-        .sb-footer-status { font-size:0.6875rem;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
-        .sb-theme-toggle { width:32px;height:32px;border-radius:8px;color:var(--text-faint);display:flex;align-items:center;justify-content:center;transition:all 0.15s; }
-        .sb-theme-toggle:hover { color:var(--warning);background:var(--bg-tertiary); }
-        .sb-logout { width:32px;height:32px;border-radius:8px;color:var(--text-faint);display:flex;align-items:center;justify-content:center;transition:all 0.15s; }
-        .sb-logout:hover { color:var(--danger);background:var(--danger-soft); }
 
         /* Work Status Modal */
         .sb-modal-overlay {

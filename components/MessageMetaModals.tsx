@@ -35,7 +35,7 @@ function Shell({ title, icon, onClose, children }: { title: string; icon: ReactN
         <div className="mmm-body">{children}</div>
       </div>
       <style>{`
-        .mmm-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(15, 23, 42, 0.55); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+        .mmm-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(3, 10, 7, 0.55); display: flex; align-items: center; justify-content: center; padding: 1rem; }
         .mmm-card { width: 100%; max-width: 440px; max-height: 80vh; display: flex; flex-direction: column; background: var(--bg-primary); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
         .mmm-header { display: flex; align-items: center; justify-content: space-between; padding: 0.85rem 1rem; border-bottom: 1px solid var(--border); }
         .mmm-header h3 { margin: 0; display: flex; align-items: center; gap: 0.45rem; font-size: 0.98rem; color: var(--text-primary); }

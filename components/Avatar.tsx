@@ -14,15 +14,16 @@ interface AvatarProps {
   className?: string;
 }
 
+// Soft pastel circles with deep-toned initials (calmer and more premium than saturated blocks).
 const PALETTE = [
-  ["#4f7df3", "#fff"], // blue
-  ["#7c3aed", "#fff"], // violet
-  ["#0891b2", "#fff"], // cyan
-  ["#15803d", "#fff"], // green
-  ["#b45309", "#fff"], // amber
-  ["#be123c", "#fff"], // rose
-  ["#0f766e", "#fff"], // teal
-  ["#6d28d9", "#fff"], // purple
+  ["#ffe3a3", "#7a4a00"], // honey
+  ["#f9d3dc", "#8a1f3d"], // blush
+  ["#d9d6fb", "#3b2f99"], // lavender
+  ["#cdeee6", "#0d5f53"], // mint
+  ["#d4e8fb", "#174a7c"], // sky
+  ["#fbdccb", "#86391a"], // peach
+  ["#e2e8e6", "#2c3a36"], // stone
+  ["#e8d9f7", "#5a2a86"], // lilac
 ];
 
 function nameToIndex(name: string): number {
@@ -88,17 +89,18 @@ export default function Avatar({ src, userId, name, size = 36, online, className
           width: 100%; height: 100%;
           border-radius: 50%;
           display: flex; align-items: center; justify-content: center;
-          font-weight: 700; letter-spacing: -0.01em;
+          font-weight: 700; letter-spacing: 0.01em;
           user-select: none;
         }
         .av-dot {
           position: absolute;
           bottom: 1px; right: 1px;
           border-radius: 50%;
-          border: 2px solid #fff;
+          border: 2px solid var(--bg-primary, #fff);
+          box-sizing: content-box;
         }
-        .av-dot--online  { background: #22c55e; }
-        .av-dot--offline { background: #d1d5db; }
+        .av-dot--online  { background: var(--online, #12d16e); }
+        .av-dot--offline { background: var(--text-faint, #a4acaa); }
       `}</style>
     </div>
   );

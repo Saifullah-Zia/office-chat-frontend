@@ -98,7 +98,7 @@ export default function DirectoryModal({ onClose, onStartChat }: { onClose: () =
       </div>
 
       <style>{`
-        .dir-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(15, 23, 42, 0.55); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+        .dir-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(3, 10, 7, 0.55); display: flex; align-items: center; justify-content: center; padding: 1rem; }
         .dir-card { width: 100%; max-width: 560px; height: min(720px, 90vh); display: flex; flex-direction: column; background: var(--bg-primary); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 20px 40px rgba(0,0,0,0.2); overflow: hidden; }
         .dir-header { display: flex; align-items: center; gap: 0.4rem; padding: 0.85rem 1rem; border-bottom: 1px solid var(--border); }
         .dir-header h3 { flex: 1; min-width: 0; margin: 0; display: flex; align-items: center; gap: 0.45rem; font-size: 1rem; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

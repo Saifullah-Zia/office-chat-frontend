@@ -85,7 +85,7 @@ export default function DocViewerModal({ url, name, isImage, isPdf, onClose }: D
         .dvm-overlay {
           position: fixed;
           inset: 0;
-          background: rgba(15, 23, 42, 0.85);
+          background: rgba(3, 10, 7, 0.85);
           backdrop-filter: blur(4px);
           z-index: 2000;
           display: flex;

@@ -155,7 +155,7 @@ export default function ForwardModal({ message, onClose }: ForwardModalProps) {
 
       <style>{`
         .fwd-overlay {
-          position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); z-index: 1000;
+          position: fixed; inset: 0; background: rgba(3, 10, 7, 0.45); z-index: 1000;
           display: flex; align-items: center; justify-content: center; padding: 16px;
         }
         .fwd-modal {

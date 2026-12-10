@@ -62,7 +62,7 @@ export default function PhoneReadyBanner() {
           position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 1100;
           width: min(460px, calc(100vw - 24px)); display: flex; align-items: center; gap: 0.6rem;
           padding: 0.65rem 0.75rem; border-radius: 14px; background: var(--bg-primary);
-          border: 1px solid var(--warning, #d97706); box-shadow: 0 12px 32px rgba(15, 23, 42, 0.2);
+          border: 1px solid var(--warning, #d97706); box-shadow: 0 12px 32px rgba(3, 10, 7, 0.2);
           font-size: 0.82rem; color: var(--text-primary);
         }
         .prb span { flex: 1; }
@@ -86,7 +86,7 @@ function PhoneCheckDialog({ onClose }: { onClose: () => void }) {
         <PhoneCheck />
       </div>
       <style>{`
-        .prd-overlay { position: fixed; inset: 0; z-index: 1150; background: rgba(15, 23, 42, 0.55); display: flex; align-items: flex-end; justify-content: center; padding: 12px; }
+        .prd-overlay { position: fixed; inset: 0; z-index: 1150; background: rgba(3, 10, 7, 0.55); display: flex; align-items: flex-end; justify-content: center; padding: 12px; }
         .prd { width: min(460px, 100%); max-height: 85vh; overflow-y: auto; background: var(--bg-primary); border-radius: 16px; padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem; }
         .prd-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; color: var(--text-primary); font-size: 0.95rem; }
         .prd-head button { display: flex; background: none; border: none; color: var(--text-muted); cursor: pointer; }

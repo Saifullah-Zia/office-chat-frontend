@@ -182,7 +182,7 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
             height: 100svh;
             width: 100vw;
             overflow: hidden;
-            background: #f8f9fb;
+            background: var(--bg-shell);
           }
           .chat-layout-main {
             flex: 1;

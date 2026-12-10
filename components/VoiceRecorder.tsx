@@ -365,8 +365,8 @@ export default function VoiceRecorder({
           align-items: center;
           gap: 1rem;
           width: 100%;
-          background: #eef2ff;
-          border: 1px solid #c7d2fe;
+          background: var(--accent-soft);
+          border: 1px solid var(--accent-deep);
           border-radius: 999px;
           padding: 0.4rem 0.6rem 0.4rem 1.25rem;
           box-sizing: border-box;
@@ -381,7 +381,7 @@ export default function VoiceRecorder({
           0%, 100% { transform: scale(1); opacity: 1; }
           50% { transform: scale(1.3); opacity: 0.5; }
         }
-        .vr-timer { font-size: 0.875rem; font-weight: 700; color: #1e1b4b; min-width: 36px; font-variant-numeric: tabular-nums; }
+        .vr-timer { font-size: 0.875rem; font-weight: 700; color: var(--text-primary); min-width: 36px; font-variant-numeric: tabular-nums; }
         .vr-timer--warn { color: #ef4444; animation: vr-pulse 0.8s ease-in-out infinite; }
         .vr-remaining { font-size: 0.6875rem; color: #ef4444; font-weight: 600; }
 
@@ -393,7 +393,7 @@ export default function VoiceRecorder({
         .vr-bar {
           flex: 1;
           max-width: 4px;
-          background: #4f46e5;
+          background: var(--accent);
           border-radius: 2px;
           transition: height 0.08s ease-out;
         }
@@ -405,8 +405,8 @@ export default function VoiceRecorder({
           cursor: pointer; transition: background 0.15s;
         }
         .vr-btn--trash { background: #fee2e2; color: #ef4444; }
-        .vr-btn--pause { background: #e0e7ff; color: #4f46e5; }
-        .vr-btn--send { background: #4f46e5; color: #ffffff; }
+        .vr-btn--pause { background: var(--accent-muted); color: var(--accent); }
+        .vr-btn--send { background: var(--accent); color: #ffffff; }
         .spin { animation: spin 0.7s linear infinite; }
         @keyframes spin { to { transform: rotate(360deg); } }
       `}</style>

@@ -85,7 +85,7 @@ export default function MessageInfoModal({ message, onClose }: MessageInfoModalP
 
       <style>{`
         .mim-overlay {
-          position: fixed; inset: 0; z-index: 1000; background: rgba(15, 23, 42, 0.45);
+          position: fixed; inset: 0; z-index: 1000; background: rgba(3, 10, 7, 0.45);
           display: flex; align-items: center; justify-content: center; padding: 16px;
         }
         .mim-modal {

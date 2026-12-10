@@ -333,7 +333,7 @@ export default function MessageBubble({ message, isMine, onReply, onOpenThread, 
       {/* Sender Avatar */}
       {!isMine && sender === "show" && (
         <div className="mb-avatar-wrapper">
-          <Avatar userId={message.senderId} name={message.senderName} size={30} />
+          <Avatar userId={message.senderId} name={message.senderName} size={36} />
         </div>
       )}
       {!isMine && sender === "continuation" && <div className="mb-avatar-wrapper mb-avatar-wrapper--spacer" aria-hidden="true" />}
@@ -764,24 +764,27 @@ export default function MessageBubble({ message, isMine, onReply, onOpenThread, 
           position: relative; width: auto; min-width: 0;
         }
         .mb-container--mine { align-self: flex-end; align-items: flex-end; }
-        .mb-container--theirs { align-self: flex-start; align-items: flex-start; }
+        /* Theirs: avatar on the left of the message (groups), like the reference design */
+        .mb-container--theirs { align-self: flex-start; align-items: flex-start; flex-direction: row; gap: 0.6rem; }
 
-        .mb-avatar-wrapper { flex-shrink: 0; align-self: flex-end; }
-        .mb-avatar-wrapper--spacer { width: 30px; }
+        .mb-avatar-wrapper { flex-shrink: 0; align-self: flex-start; }
+        .mb-avatar-wrapper--spacer { width: 36px; }
         .mb-wrapper { display: inline-flex; flex-direction: column; max-width: 100%; position: relative; }
 
         /* Reaction pill: floats above the bubble, aligned to the bubble side so it never leaves the chat */
         .mb-react-pill {
           position: absolute; top: -40px; z-index: 6;
           display: none; align-items: center; gap: 2px;
-          background: var(--surface-card); border: 1px solid var(--border);
-          border-radius: 999px; padding: 4px 6px; box-shadow: var(--shadow-md);
+          background: var(--surface-elevated); border: 1px solid var(--border);
+          border-radius: 999px; padding: 4px 6px; box-shadow: var(--shadow-lg);
           /* Size to its own content, not the (possibly tiny) bubble; wrap only if wider than the screen */
           width: max-content; max-width: calc(100vw - 32px); flex-wrap: wrap;
         }
         .mb-container--mine .mb-react-pill { right: 0; }
         .mb-container--theirs .mb-react-pill { left: 0; }
-        .mb-container:hover .mb-react-pill, .mb-react-pill--open { display: flex; }
+        .mb-react-pill--open { display: flex; }
+        /* Hover only where there is a real pointer: on phones a tap must not pop it open (long-press opens the menu). */
+        @media (hover: hover) { .mb-container:hover .mb-react-pill { display: flex; } }
         /* Touch screens: a long press opens the message menu (Copy is in it) instead of text selection. */
         @media (pointer: coarse) {
           .mb-wrapper { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
@@ -800,7 +803,7 @@ export default function MessageBubble({ message, isMine, onReply, onOpenThread, 
         .mb-menu {
           position: absolute; top: 2px; z-index: 30; min-width: 210px;
           background: var(--surface-card); border: 1px solid var(--border); border-radius: 14px;
-          box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18); padding: 6px 0;
+          box-shadow: 0 12px 32px rgba(3, 10, 7, 0.18); padding: 6px 0;
           display: flex; flex-direction: column; animation: mb-menu-in 0.12s ease-out;
         }
         .mb-menu--up { top: auto; bottom: calc(100% + 44px); }
@@ -957,7 +960,7 @@ export default function MessageBubble({ message, isMine, onReply, onOpenThread, 
         .mb-rm-user-emoji { font-size: 1.2rem; }
 
         .mb-sender-name {
-          font-size: 0.75rem; font-weight: 600; color: var(--text-tertiary); margin-left: 0.5rem;
+          font-size: 0.82rem; font-weight: 700; color: var(--text-primary); margin: 0 0 0.25rem 0.15rem; letter-spacing: -0.01em;
         }
         .mb-thread-link {
           display: inline-flex; align-items: center; gap: 0.3rem; margin: 0.2rem 0.4rem 0; padding: 0.15rem 0.45rem;
@@ -973,14 +976,17 @@ export default function MessageBubble({ message, isMine, onReply, onOpenThread, 
         }
         .mb-bubble {
           display: inline-block; width: auto; max-width: 100%;
-          padding: 0.5rem 0.7rem; border-radius: 12px;
-          word-break: break-word; font-size: 0.9375rem; line-height: 1.45;
+          padding: 0.6rem 0.9rem; border-radius: 18px;
+          word-break: break-word; font-size: 0.9375rem; line-height: 1.5;
+          animation: jc-rise 0.22s ease both;
         }
+        /* The "tail" corner points at the speaker's side, like the reference design */
         .mb-bubble--mine {
-          background: var(--bubble-mine); color: var(--bubble-mine-text); border-bottom-right-radius: 4px;
+          background: var(--bubble-mine); color: var(--bubble-mine-text); border-top-right-radius: 6px;
+          box-shadow: 0 6px 16px -10px color-mix(in srgb, var(--bubble-mine) 85%, transparent);
         }
         .mb-bubble--theirs {
-          background: var(--bubble-theirs); color: var(--bubble-theirs-text); border-bottom-left-radius: 4px;
+          background: var(--bubble-theirs); color: var(--bubble-theirs-text); border-top-left-radius: 6px;
           border: var(--bubble-theirs-border); box-shadow: var(--bubble-theirs-shadow);
         }
         .mb-bubble--deleted {
@@ -1018,7 +1024,7 @@ export default function MessageBubble({ message, isMine, onReply, onOpenThread, 
         .file-card:hover { transform: translateY(-1px); }
         .file-card--mine {
           background: var(--accent); color: var(--text-on-accent);
-          box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+          box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 30%, transparent);
         }
         .file-card--mine .file-icon-box {
           background: rgba(255, 255, 255, 0.2); color: var(--text-on-accent);
@@ -1050,7 +1056,8 @@ export default function MessageBubble({ message, isMine, onReply, onOpenThread, 
         }
 
         .mb-footer {
-          display: flex; align-items: center; gap: 0.35rem; font-size: 0.6875rem; color: var(--text-faint);
+          display: flex; align-items: center; gap: 0.35rem; font-size: 0.68rem; color: var(--text-faint);
+          font-weight: 500; margin-top: 0.15rem; padding: 0 0.2rem;
         }
         .mb-footer--mine { justify-content: flex-end; }
         .mb-footer--theirs { justify-content: flex-start; }
@@ -1064,7 +1071,7 @@ export default function MessageBubble({ message, isMine, onReply, onOpenThread, 
         .mb-time { color: var(--text-faint); }
         .mb-ticks { color: var(--text-faint); display: inline-flex; align-items: center; }
         .mb-ticks--delivered { color: var(--text-faint); }
-        .mb-ticks--read { color: var(--info); }
+        .mb-ticks--read { color: var(--accent); }
 
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
         @keyframes scaleUp { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }

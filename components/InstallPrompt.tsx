@@ -120,7 +120,7 @@ export default function InstallPrompt() {
           width: min(440px, calc(100vw - 24px)); display: flex; align-items: center; gap: 0.7rem;
           padding: 0.75rem 0.8rem; border-radius: 16px; overflow: hidden;
           background: var(--bg-primary, #fff); color: var(--text-primary, #0f172a);
-          border: 1px solid var(--border, #e2e8f0); box-shadow: 0 16px 40px rgba(15, 23, 42, 0.22);
+          border: 1px solid var(--border, #e2e8f0); box-shadow: 0 16px 40px rgba(3, 10, 7, 0.22);
           animation: inp-in 0.3s ease-out;
         }
         @keyframes inp-in { from { opacity: 0; transform: translate(-50%, 16px); } to { opacity: 1; transform: translate(-50%, 0); } }
