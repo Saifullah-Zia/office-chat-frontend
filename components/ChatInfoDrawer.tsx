@@ -3,9 +3,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   X, Users, Mail, Building, FileText, Download, UserPlus, UserMinus, ShieldCheck, ShieldOff,
-  BellOff, Bell, Lock, Volume2, Phone, Video, Search, Star, ChevronRight, ArrowLeft, Image as ImageIcon,
+  BellOff, Bell, Lock, Volume2, Phone, Video, Search, Star, ChevronRight, ArrowLeft,
   Link2, Trash2, Ban, LogOut, Eraser, MessageCircle, Info, Briefcase, Flag,
-  Timer, Globe, Pencil, Copy, Check, RefreshCw,
+  Timer, Globe, Pencil, Copy, Check, RefreshCw, CalendarClock, BarChart3, PanelRightClose,
 } from "lucide-react";
 import ImageViewer, { ViewerImage } from "./ImageViewer";
 import ReportModal from "./ReportModal";
@@ -21,6 +21,12 @@ import { formatLastSeen } from "@/lib/time";
 interface ChatInfoDrawerProps {
   isOpen: boolean;
   onClose: () => void;
+  /** Close and remember it (the panel stays closed on later chats). */
+  onHide?: () => void;
+  /** Open "schedule a message" for this chat; absent when the person can't post. */
+  onSchedule?: () => void;
+  /** Open "create a poll"; groups only, absent when the person can't post. */
+  onCreatePoll?: () => void;
   conversation: ConversationResponse;
   myUserId: number | null;
   onlineUserIds: Set<number>;
@@ -59,9 +65,32 @@ function isMuted(conv: ConversationResponse): boolean {
   return !!conv.mutedUntil && new Date(conv.mutedUntil).getTime() > Date.now();
 }
 
+/** The site's own icon for a shared link, or its first letter when the site has none. */
+function LinkIcon({ url }: { url: string }) {
+  const [failed, setFailed] = useState(false);
+  let host = "";
+  try { host = new URL(url).hostname; } catch {}
+  if (!host || failed) {
+    return <span className="cid-link-ico cid-link-ico--letter">{(host.replace(/^www\./, "")[0] ?? "#").toUpperCase()}</span>;
+  }
+  return (
+    <span className="cid-link-ico">
+      {/* eslint-disable-next-line @next/next/no-img-element -- tiny remote favicon */}
+      <img src={`https://${host}/favicon.ico`} alt="" width={22} height={22} loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+    </span>
+  );
+}
+
+function linkHost(url: string): string {
+  try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; }
+}
+
 export default function ChatInfoDrawer({
   isOpen,
   onClose,
+  onHide,
+  onSchedule,
+  onCreatePoll,
   conversation,
   myUserId,
   onlineUserIds,
@@ -297,23 +326,101 @@ export default function ChatInfoDrawer({
     </button>
   );
 
-  const renderMediaPreview = () => (
-    <div className="cid-card">
-      {renderNavRow(<ImageIcon size={17} />, "Media, links and docs", media.length + docs.length + links.length, () =>
-        setView({ kind: "media", tab: "MEDIA" })
+  const muted = isMuted(conversation);
+  const renderQuickBar = () => (
+    <div className="cid-qbar" role="toolbar" aria-label="Chat actions">
+      <button type="button" className={`cid-qbtn ${muted ? "cid-qbtn--on" : ""}`} disabled={busy === "mute"}
+        onClick={() => handleMute(muted ? 0 : 99999)}
+        title={muted ? "Unmute notifications" : "Mute notifications"} aria-label={muted ? "Unmute notifications" : "Mute notifications"} aria-pressed={muted}>
+        {muted ? <BellOff size={18} /> : <Bell size={18} />}
+      </button>
+      {onSchedule && (
+        <button type="button" className="cid-qbtn" onClick={onSchedule} title="Schedule a message" aria-label="Schedule a message">
+          <CalendarClock size={18} />
+        </button>
       )}
-      {media.length > 0 && (
-        <div className="cid-media-strip">
-          {media.slice(0, 4).map((m, i) => (
-            <button key={m.id} type="button" className="cid-media-thumb" onClick={() => setViewerIndex(i)} aria-label={`View ${m.name}`}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={m.url} alt={m.name} />
-            </button>
-          ))}
-        </div>
+      {onCreatePoll && (
+        <button type="button" className="cid-qbtn" onClick={onCreatePoll} title="Create a poll" aria-label="Create a poll">
+          <BarChart3 size={18} />
+        </button>
       )}
-      {renderNavRow(<Star size={17} />, "Starred messages", starredMessages.length, () => setView({ kind: "starred" }))}
+      <button type="button" className="cid-qbtn" onClick={() => { onOpenSearch(); if (typeof window !== "undefined" && window.innerWidth < 1280) onClose(); }} title="Search in chat" aria-label="Search in chat">
+        <Search size={18} />
+      </button>
+      {!isGroup && otherMember && (
+        <button type="button" className={`cid-qbtn cid-qbtn--danger ${conversation.blockedByMe ? "cid-qbtn--on" : ""}`}
+          onClick={() => handleBlockToggle(otherMember, !!conversation.blockedByMe)} disabled={busy === `block-${otherMember.id}`}
+          title={conversation.blockedByMe ? `Unblock ${otherMember.name}` : `Block ${otherMember.name}`}
+          aria-label={conversation.blockedByMe ? `Unblock ${otherMember.name}` : `Block ${otherMember.name}`}>
+          <Ban size={18} />
+        </button>
+      )}
     </div>
+  );
+
+  const sectionHead = (title: string, count: number, tab: "MEDIA" | "DOCS" | "LINKS") => (
+    <div className="cid-sec-head">
+      <h4>{title} <span>{count.toLocaleString()}</span></h4>
+      {count > 0 && <button type="button" className="cid-see-all" onClick={() => setView({ kind: "media", tab })}>See all</button>}
+    </div>
+  );
+
+  const renderMediaPreview = () => (
+    <>
+      <div className="cid-card">
+        {sectionHead("Photos", media.length, "MEDIA")}
+        {media.length === 0 ? <p className="cid-empty cid-empty--sm">No photos shared yet</p> : (
+          <div className="cid-photo-grid">
+            {media.slice(0, 4).map((m, i) => (
+              <button key={m.id} type="button" className="cid-media-thumb" onClick={() => setViewerIndex(i)} aria-label={`View ${m.name}`}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={m.url} alt={m.name} />
+                {i === 3 && media.length > 4 && <span className="cid-more">+{media.length - 4}</span>}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="cid-card">
+        {sectionHead("Shared files", docs.length, "DOCS")}
+        {shared === null ? <p className="cid-empty cid-empty--sm">Loading files…</p>
+          : docs.length === 0 ? <p className="cid-empty cid-empty--sm">No files shared yet</p> : (
+          <div className="cid-mini-list">
+            {docs.slice(0, 3).map((d) => (
+              <a key={d.id} href={d.url} target="_blank" rel="noopener noreferrer" className="cid-mini-row">
+                <span className="cid-mini-ico"><FileText size={18} /></span>
+                <span className="cid-mini-text">
+                  <span className="cid-mini-title">{d.name}</span>
+                  <span className="cid-mini-sub">{formatFileSize(d.size)} · {formatShortDate(d.createdAt)}</span>
+                </span>
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="cid-card">
+        {sectionHead("Shared links", links.length, "LINKS")}
+        {links.length === 0 ? <p className="cid-empty cid-empty--sm">No links shared yet</p> : (
+          <div className="cid-mini-list">
+            {links.slice(0, 3).map((l) => (
+              <a key={l.key} href={l.url} target="_blank" rel="noopener noreferrer" className="cid-mini-row">
+                <LinkIcon url={l.url} />
+                <span className="cid-mini-text">
+                  <span className="cid-mini-title">{linkHost(l.url)}</span>
+                  <span className="cid-mini-sub">{l.url.replace(/^https?:\/\//, "")}</span>
+                </span>
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="cid-card">
+        {renderNavRow(<Star size={17} />, "Starred messages", starredMessages.length, () => setView({ kind: "starred" }))}
+      </div>
+    </>
   );
 
   const renderNotifications = () => (
@@ -526,7 +633,8 @@ export default function ChatInfoDrawer({
   // ── Views ──────────────────────────────────────────────────────────
   const renderDirectMain = (member: MemberResponse) => (
     <>
-      {renderContactHero(member, true)}
+      {renderContactHero(member, false)}
+      {renderQuickBar()}
       {renderAbout(member)}
       {renderMediaPreview()}
       {renderNotifications()}
@@ -578,12 +686,10 @@ export default function ChatInfoDrawer({
               <UserPlus size={18} /><span>Add</span>
             </button>
           )}
-          <button type="button" className="cid-quick" onClick={() => { onOpenSearch(); onClose(); }}>
-            <Search size={18} /><span>Search</span>
-          </button>
         </div>
       </div>
 
+      {renderQuickBar()}
       {renderMediaPreview()}
       {renderNotifications()}
       {renderDisappearing(iAmAdmin)}
@@ -869,7 +975,7 @@ export default function ChatInfoDrawer({
           <div className="cid-files-list">
             {links.map((l) => (
               <a key={l.key} href={l.url} target="_blank" rel="noopener noreferrer" className="cid-file-card">
-                <Link2 size={18} className="cid-file-icon" />
+                <LinkIcon url={l.url} />
                 <div className="cid-file-meta">
                   <span className="cid-file-name">{l.url.replace(/^https?:\/\//, "")}</span>
                   <span className="cid-file-size">{l.sender} · {formatShortDate(l.createdAt)}</span>
@@ -917,7 +1023,7 @@ export default function ChatInfoDrawer({
     view.kind === "media" ? "Media, links and docs"
     : view.kind === "starred" ? "Starred messages"
     : view.kind === "member" ? "Contact info"
-    : isGroup ? "Group info" : "Contact info";
+    : "Chat details";
 
   return (
     <aside className="cid-drawer">
@@ -927,11 +1033,16 @@ export default function ChatInfoDrawer({
             <ArrowLeft size={18} />
           </button>
         ) : (
-          <button type="button" className="cid-close" onClick={onClose} aria-label="Close details">
+          <button type="button" className="cid-close cid-x-btn" onClick={onClose} aria-label="Close details">
             <X size={18} />
           </button>
         )}
         <h3>{headerTitle}</h3>
+        {onHide && view.kind === "main" && (
+          <button type="button" className="cid-close cid-hide-btn" onClick={onHide} title="Hide chat details" aria-label="Hide chat details">
+            <PanelRightClose size={18} />
+          </button>
+        )}
       </header>
 
       <div className="cid-content">
@@ -1185,6 +1296,71 @@ export default function ChatInfoDrawer({
         @media (max-width: 768px) {
           .cid-header { height: calc(64px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); }
         }
+        /* quick actions + shared previews */
+        .cid-header h3 { flex: 1; }
+        .cid-qbar { display: flex; gap: 0.6rem; justify-content: center; padding: 0.25rem 0; }
+        .cid-qbtn {
+          width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; cursor: pointer;
+          background: var(--bg-primary); color: var(--text-secondary); border: none; box-shadow: var(--shadow-sm);
+          transition: background 0.15s, color 0.15s, transform 0.15s;
+        }
+        .cid-qbtn:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent); transform: translateY(-1px); }
+        .cid-qbtn--on { background: var(--accent); color: #fff; }
+        .cid-qbtn--on:hover:not(:disabled) { background: var(--accent-hover); color: #fff; }
+        .cid-qbtn--danger:hover:not(:disabled), .cid-qbtn--danger.cid-qbtn--on { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
+        .cid-qbtn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .cid-sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.6rem; }
+        .cid-sec-head h4 { margin: 0; font-size: 0.95rem; font-weight: 700; color: var(--text-primary); }
+        .cid-sec-head h4 span { font-size: 0.78rem; font-weight: 600; color: var(--text-faint); margin-left: 0.2rem; }
+        .cid-see-all { background: none; border: none; padding: 0; cursor: pointer; font-size: 0.78rem; font-weight: 700; color: var(--accent); }
+        .cid-see-all:hover { text-decoration: underline; }
+        .cid-empty--sm { padding: 0.25rem 0; margin: 0; text-align: left; font-size: 0.8rem; }
+        .cid-photo-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; }
+        .cid-photo-grid .cid-media-thumb { position: relative; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; padding: 0; border: none; cursor: pointer; background: var(--bg-tertiary); }
+        .cid-photo-grid .cid-media-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.25s; }
+        .cid-photo-grid .cid-media-thumb:hover img { transform: scale(1.04); }
+        .cid-more { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(7,21,15,0.55); color: #fff; font-weight: 800; font-size: 1.1rem; }
+        .cid-mini-list { display: flex; flex-direction: column; gap: 0.15rem; }
+        .cid-mini-row { display: flex; align-items: center; gap: 0.7rem; padding: 0.45rem 0.4rem; margin: 0 -0.4rem; border-radius: 12px; text-decoration: none; color: inherit; min-width: 0; }
+        .cid-mini-row:hover { background: var(--bg-secondary); }
+        .cid-mini-ico, .cid-link-ico {
+          width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0; display: grid; place-items: center;
+          background: var(--accent-soft); color: var(--accent); overflow: hidden;
+        }
+        .cid-link-ico { background: var(--bg-secondary); border: 1px solid var(--border); }
+        .cid-link-ico img { width: 22px; height: 22px; object-fit: contain; }
+        .cid-link-ico--letter { font-weight: 800; font-size: 0.95rem; color: var(--accent); background: var(--accent-soft); border: none; }
+        .cid-mini-text { display: flex; flex-direction: column; min-width: 0; }
+        .cid-mini-title { font-size: 0.84rem; font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .cid-mini-sub { font-size: 0.74rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .cid-file-card .cid-link-ico { width: 34px; height: 34px; }
+        .cid-hide-btn { display: none; }
+
+        /* Desktop: the panel is its own column on the app background, beside the floating chat card */
+        @media (min-width: 769px) {
+          .cid-drawer { background: transparent; box-shadow: none; width: 340px; }
+          .cid-header { background: transparent; height: 60px; padding: 0 0.35rem 0 0.5rem; }
+          .cid-header h3 { color: var(--text-primary); font-size: 1.15rem; }
+          .cid-close { color: var(--text-secondary); border-color: var(--border); background: var(--bg-primary); }
+          .cid-close:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+          .cid-content { padding: 0 0 1rem; }
+          .cid-hero { margin: 0; border-radius: 24px; padding: 1.25rem 1rem 1.1rem; }
+          .cid-hero > .av-wrap, .cid-hero > .cid-group-icon { transform: scale(0.8); margin: -0.6rem 0; }
+        }
+        /* Between tablet and wide desktop the panel floats over the chat instead of squeezing it */
+        @media (min-width: 769px) and (max-width: 1279px) {
+          .cid-drawer {
+            position: absolute; top: 0; right: 0; bottom: 0; z-index: 30; padding: 0 0.75rem;
+            background: var(--bg-shell); box-shadow: -20px 0 50px -20px rgba(7,21,15,0.35);
+          }
+        }
+        @media (min-width: 1280px) {
+          .cid-hide-btn { display: grid; }
+          .cid-x-btn { display: none; }
+          .cid-close { width: 38px; height: 38px; border-radius: 50%; }
+        }
+        .cid-hero .cid-description { color: rgba(255,255,255,0.7); }
+        .cid-hero .cid-quick-actions:empty { display: none; }
       `}</style>
     </aside>
   );

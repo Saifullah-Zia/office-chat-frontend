@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, useMemo, type ReactNode } from "react";
-import {
-  Phone, Video, Send, Paperclip, Mic, X, Loader2, Users, Search, Smile, Info, CornerDownRight, Vote, Pin, ChevronRight,
+import { PanelRight,
+  Phone, Video, Send, Paperclip, Mic, X, Loader2, Users, Search, Smile, CornerDownRight, Vote, Pin, ChevronRight,
   ChevronDown, Clock, ChevronLeft, Timer, Plus, Sparkles, AlertCircle, RotateCcw, Trash2,
 } from "lucide-react";
 import { queueMessage, retryPending, discardPending } from "@/lib/outbox";
@@ -32,6 +32,7 @@ import ChatInfoDrawer from "./ChatInfoDrawer";
 import CreatePollModal from "./CreatePollModal";
 import { useCallContext } from "@/context/CallContext";
 import { playMessageChime } from "@/lib/sound";
+import { shouldOpenDetailsPanel, rememberDetailsPanel, DETAILS_DOCK_MIN_WIDTH } from "@/lib/preferences";
 import { messageNotify } from "@/lib/notify";
 
 const EMPTY_MESSAGES: MessageResponse[] = [];
@@ -82,6 +83,7 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
     [conversationId]
   );
   const messages = useStore(selectConvMessages);
+  const readState = useStore((s) => s.readStateByConv[conversationId]);
   const setMessages = useStore((s) => s.setMessages);
   const addMessage = useStore((s) => s.addMessage);
 
@@ -139,7 +141,8 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
   // Search & Drawer State
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  // On wide screens the details panel docks beside the chat and opens by default (see preferences).
+  const [isDrawerOpen, setIsDrawerOpen] = useState(shouldOpenDetailsPanel);
   const [isPollModalOpen, setIsPollModalOpen] = useState(false);
   const [pinnedIndex, setPinnedIndex] = useState(0);
 
@@ -154,6 +157,23 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
   // Group calls already running in this chat (so members who missed the ring can join).
   const [liveCall, setLiveCall] = useState<LiveCall | null>(null);
   const isGroupChat = activeConv?.type === "GROUP";
+
+  // Groups: how many people other than the sender have seen each message. I count as having seen
+  // everything on screen; everyone else by the last time they read the chat.
+  const seenCounts = useMemo(() => {
+    if (!isGroupChat || !readState) return null;
+    const reads = Object.entries(readState).map(([uid, at]) => [Number(uid), at ? Date.parse(at) : -1] as const);
+    const map = new Map<number, number>();
+    for (const m of messages) {
+      const sent = Date.parse(m.createdAt);
+      let n = 0;
+      for (const [id, at] of reads) {
+        if (id !== m.senderId && (id === userId || at >= sent)) n++;
+      }
+      map.set(m.id, n);
+    }
+    return map;
+  }, [isGroupChat, readState, messages, userId]);
   useEffect(() => {
     if (!isGroupChat) return;
     let alive = true;
@@ -296,6 +316,11 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
     apiGet<ScheduledMessageView[]>("/api/scheduled", { conversationId })
       .then(setScheduledHere)
       .catch(() => {});
+
+    // When each member last read this chat, for "seen by N" (older backends without it: no counts).
+    apiGet<{ userId: number; lastReadAt: string | null }[]>(`/api/conversations/${conversationId}/read-state`)
+      .then((rows) => useStore.getState().setReadState(conversationId, Object.fromEntries(rows.map((r) => [r.userId, r.lastReadAt]))))
+      .catch(() => {});
   }, [conversationId, setMessages, userId]);
 
   // Load the page of messages older than the oldest one on screen.
@@ -398,7 +423,12 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
         subRead = await subscribe(`/topic/conversation.${conversationId}.read`, (frame) => {
           const ev = JSON.parse(frame.body);
           if (ev.userId !== userId) {
-            useStore.getState().markAllAsReadInConversation(conversationId);
+            const st = useStore.getState();
+            st.markAllAsReadInConversation(conversationId);
+            // They've read everything up to the newest message (server time, so it compares cleanly).
+            const list = st.messagesByConv[conversationId] ?? [];
+            const newest = list.length ? list[list.length - 1].createdAt : new Date().toISOString();
+            st.markMemberRead(conversationId, ev.userId, newest);
           }
         });
       } catch (err) {
@@ -767,7 +797,7 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
         if (showEmojiPicker) setShowEmojiPicker(false);
         else if (replyMessage) setReplyMessage(null);
         else if (isSearchOpen) { setIsSearchOpen(false); setSearchQuery(""); }
-        else if (isDrawerOpen) setIsDrawerOpen(false);
+        else if (isDrawerOpen && window.innerWidth < DETAILS_DOCK_MIN_WIDTH) setIsDrawerOpen(false);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -981,10 +1011,12 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
             {/* Info Drawer Toggle */}
             <button
               className={`cw-action-btn cw-hide-phone ${isDrawerOpen ? "cw-action-btn--active" : ""}`}
-              title="View details"
-              onClick={() => { setThreadRootId(null); setIsDrawerOpen(!isDrawerOpen); }}
+              title={isDrawerOpen ? "Hide chat details" : "Show chat details"}
+              aria-label={isDrawerOpen ? "Hide chat details" : "Show chat details"}
+              aria-pressed={isDrawerOpen}
+              onClick={() => { setThreadRootId(null); rememberDetailsPanel(!isDrawerOpen); setIsDrawerOpen(!isDrawerOpen); }}
             >
-              <Info size={18} />
+              <PanelRight size={18} />
             </button>
           </div>
         </header>
@@ -1123,6 +1155,7 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
                     <MessageBubble
                       message={msg}
                       isMine={msg.senderId === userId}
+                      seenCount={seenCounts?.get(msg.id)}
                       // 1:1: no name/avatar. Groups: only when the sender changes (like WhatsApp).
                       sender={!isGroupChat ? "none"
                         : mi > 0 && group.msgs[mi - 1].senderId === msg.senderId && group.msgs[mi - 1].type !== "CALL"
@@ -1553,6 +1586,9 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
           key={activeConv.id}
           isOpen={isDrawerOpen}
           onClose={() => setIsDrawerOpen(false)}
+          onHide={() => { rememberDetailsPanel(false); setIsDrawerOpen(false); }}
+          onSchedule={!isReadOnly && !isBlocked ? () => setIsScheduleOpen(true) : undefined}
+          onCreatePoll={activeConv.type === "GROUP" && !isReadOnly && !isBlocked ? () => setIsPollModalOpen(true) : undefined}
           conversation={activeConv}
           myUserId={userId}
           onlineUserIds={onlineUserIds}

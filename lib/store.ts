@@ -56,6 +56,10 @@ interface AppState {
 
   // Typing indicators
   typingByConv: Record<number, Set<string>>;
+  /** Per chat: when each member last read it (ISO time), for "seen by N" on group messages. */
+  readStateByConv: Record<number, Record<number, string | null>>;
+  setReadState: (convId: number, state: Record<number, string | null>) => void;
+  markMemberRead: (convId: number, userId: number, at: string) => void;
   setTyping: (convId: number, userName: string, isTyping: boolean) => void;
 
   // Starred messages (stored server-side per user)
@@ -334,6 +338,16 @@ export const useStore = create<AppState>()((set) => ({
       };
     }),
 
+  readStateByConv: {},
+  setReadState: (convId, state) => set((s) => ({ readStateByConv: { ...s.readStateByConv, [convId]: state } })),
+  markMemberRead: (convId, userId, at) =>
+    set((s) => {
+      const current = s.readStateByConv[convId];
+      if (!current) return {};
+      const prev = current[userId];
+      if (prev && Date.parse(prev) >= Date.parse(at)) return {};
+      return { readStateByConv: { ...s.readStateByConv, [convId]: { ...current, [userId]: at } } };
+    }),
   typingByConv: {},
   setTyping: (convId, userName, isTyping) =>
     set((s) => {

@@ -5,6 +5,7 @@ import {
   Users, Search, LogOut, Moon, Sun, BellOff, Star, X, Shield, Contact,
   Pin, Archive, ArchiveRestore, MoreVertical, Phone, PhoneIncoming, PhoneOutgoing, PhoneMissed, Video,
   Settings, ChevronLeft, CheckCheck, Bell, Hash, MessageCircle, Plus, UserRound, Smile, ChevronRight,
+  Inbox, UsersRound as GroupsIcon, Tag,
 } from "lucide-react";
 import ChannelBrowser from "./ChannelBrowser";
 import { useStore } from "@/lib/store";
@@ -192,6 +193,7 @@ export default function Sidebar() {
 
   /* ── chat labels & status: someone in a chat changed them ─────────── */
   const [ticketFilter, setTicketFilter] = useState<string>("all"); // "all" | "OPEN" | "DONE" | "label:<name>"
+  const [kindFilter, setKindFilter] = useState<"all" | "unread" | "groups">("all");
   useEffect(() => {
     if (!userId || userRole === "PROVIDER") return;
     let sub: { unsubscribe: () => void } | null = null;
@@ -382,14 +384,19 @@ export default function Sidebar() {
   }, [userId, setStatusForUser]);
 
   /* ── derived data ────────────────────────────────────────────────── */
-  const { sortedConvs, archivedCount, archivedUnread, ticketCounts, labelsInUse } = useMemo(() => {
+  const { sortedConvs, archivedCount, archivedUnread, ticketCounts, labelsInUse, unreadChats } = useMemo(() => {
     const q = search.toLowerCase();
     const matchesTicket = (c: ConversationResponse) =>
       ticketFilter === "all" ? true
         : ticketFilter.startsWith("label:")
           ? (c.labels ?? []).some((l) => l.toLowerCase() === ticketFilter.slice(6).toLowerCase())
           : c.ticketStatus === ticketFilter;
+    const matchesKind = (c: ConversationResponse) =>
+      kindFilter === "unread" ? c.unreadCount > 0 || c.id === activeConversationId // keep the open chat in view
+        : kindFilter === "groups" ? c.type === "GROUP"
+        : true;
     const matches = conversations.filter((c) => {
+      if (!matchesKind(c)) return false;
       const name = getDisplayName(c, userId);
       // Typing a label's name also finds chats with that label.
       return (name.toLowerCase().includes(q) || (!!q && (c.labels ?? []).some((l) => l.toLowerCase().includes(q))))
@@ -415,8 +422,9 @@ export default function Sidebar() {
         DONE: conversations.filter((c) => c.ticketStatus === "DONE").length,
       },
       labelsInUse: [...labelSet.values()].sort((a, b) => a.localeCompare(b)),
+      unreadChats: conversations.filter((c) => !c.archived && c.unreadCount > 0).length,
     };
-  }, [conversations, search, userId, showArchived, ticketFilter]);
+  }, [conversations, search, userId, showArchived, ticketFilter, kindFilter, activeConversationId]);
 
   /* ── keyboard: Alt+↑/↓ switches chats, Ctrl+/ shows shortcuts ───── */
   useEffect(() => {
@@ -550,8 +558,24 @@ export default function Sidebar() {
     { key: "directory", label: "Contacts", Icon: UserRound, badge: 0 },
     { key: "starred", label: "Starred", Icon: Star, badge: 0 },
   ] as const;
-  const goTo = (key: (typeof NAV)[number]["key"]) => (key === "calls" ? openCallsTab() : setTab(key));
-  const title = NAV.find((n) => n.key === tab)?.label ?? "Messages";
+  const goTo = (key: (typeof NAV)[number]["key"]) => {
+    if (key === "calls") return openCallsTab();
+    if (key === "chats") { setKindFilter("all"); setTicketFilter("all"); }
+    setTab(key);
+  };
+  /** Rail shortcuts: jump to the chat list with one filter on (click again to turn it off). */
+  const railFilter = (kind: "unread" | "groups" | null, ticket = "all") => {
+    setTab("chats");
+    setShowArchived(false);
+    const same = kindFilter === (kind ?? "all") && ticketFilter === ticket;
+    setKindFilter(same ? "all" : kind ?? "all");
+    setTicketFilter(same ? "all" : ticket);
+  };
+  const filtered = tab === "chats" && (kindFilter !== "all" || ticketFilter !== "all");
+  const title = tab === "chats" && filtered
+    ? kindFilter === "unread" ? "Unread" : kindFilter === "groups" ? "Groups"
+      : ticketFilter.startsWith("label:") ? ticketFilter.slice(6) : ticketFilter === "OPEN" ? "Open" : ticketFilter === "DONE" ? "Done" : "Messages"
+    : NAV.find((n) => n.key === tab)?.label ?? "Messages";
   const closeMe = (then?: () => void) => { setMeMenuOpen(false); then?.(); };
   const statusLine = userStatus ? `${userStatus.emoji} ${userStatus.text}` : "Available";
 
@@ -567,7 +591,7 @@ export default function Sidebar() {
             <button
               key={key}
               type="button"
-              className={`sb-rail-btn ${tab === key ? "sb-rail-btn--on" : ""}`}
+              className={`sb-rail-btn ${tab === key && !(key === "chats" && filtered) ? "sb-rail-btn--on" : ""}`}
               onClick={() => goTo(key)}
               title={label}
               aria-label={label}
@@ -578,6 +602,29 @@ export default function Sidebar() {
               {badge > 0 && <span className="sb-rail-badge">{badge > 99 ? "99+" : badge}</span>}
             </button>
           ))}
+          <span className="sb-rail-sep" aria-hidden="true" />
+          <button type="button" className={`sb-rail-btn sb-rail-btn--filter ${tab === "chats" && kindFilter === "unread" ? "sb-rail-btn--on" : ""}`}
+            onClick={() => railFilter("unread")} title="Unread chats" aria-label={`Unread chats${unreadChats ? ` (${unreadChats})` : ""}`}
+            aria-pressed={tab === "chats" && kindFilter === "unread"}>
+            <Inbox size={19} strokeWidth={1.8} />
+            <span className="sb-rail-label">Unread</span>
+            {unreadChats > 0 && <span className="sb-rail-badge sb-rail-badge--soft">{unreadChats > 99 ? "99+" : unreadChats}</span>}
+          </button>
+          <button type="button" className={`sb-rail-btn sb-rail-btn--filter ${tab === "chats" && kindFilter === "groups" ? "sb-rail-btn--on" : ""}`}
+            onClick={() => railFilter("groups")} title="Group chats" aria-label="Group chats" aria-pressed={tab === "chats" && kindFilter === "groups"}>
+            <GroupsIcon size={19} strokeWidth={1.8} />
+            <span className="sb-rail-label">Groups</span>
+          </button>
+          {labelsInUse.slice(0, 3).map((l) => {
+            const on = tab === "chats" && ticketFilter === `label:${l}` && kindFilter === "all";
+            return (
+              <button key={l} type="button" className={`sb-rail-btn sb-rail-btn--filter ${on ? "sb-rail-btn--on" : ""}`}
+                onClick={() => railFilter(null, `label:${l}`)} title={`Chats labelled ${l}`} aria-label={`Chats labelled ${l}`} aria-pressed={on}>
+                <Tag size={19} strokeWidth={1.8} style={{ color: on ? undefined : labelColor(l) }} />
+                <span className="sb-rail-label">{l}</span>
+              </button>
+            );
+          })}
         </div>
         <div className="sb-rail-bottom">
           <button
@@ -685,25 +732,36 @@ export default function Sidebar() {
         {tab === "chats" ? (
           <>
           {/* Labels & status filter: only once some chat uses them */}
-          {userRole !== "PROVIDER" && (ticketCounts.OPEN + ticketCounts.DONE > 0 || labelsInUse.length > 0 || ticketFilter !== "all") && (
-            <div className="sb-tfilter" role="toolbar" aria-label="Filter by status or label">
+          {!showArchived && (
+            <div className="sb-tfilter" role="toolbar" aria-label="Filter chats">
               {[
                 ["all", "All"],
-                ["OPEN", `Open${ticketCounts.OPEN ? ` ${ticketCounts.OPEN}` : ""}`],
-                ["DONE", "Done"],
-                ...labelsInUse.map((l) => [`label:${l}`, l]),
-              ].map(([key, text]) => (
+                ["kind:unread", `Unread${unreadChats ? ` ${unreadChats}` : ""}`],
+                ["kind:groups", "Groups"],
+                ...(userRole !== "PROVIDER" && (ticketCounts.OPEN + ticketCounts.DONE > 0 || ticketFilter === "OPEN" || ticketFilter === "DONE")
+                  ? [["OPEN", `Open${ticketCounts.OPEN ? ` ${ticketCounts.OPEN}` : ""}`], ["DONE", "Done"]] : []),
+                ...(userRole !== "PROVIDER" ? labelsInUse.map((l) => [`label:${l}`, l]) : []),
+              ].map(([key, text]) => {
+                const on = key === "all" ? !filtered
+                  : key.startsWith("kind:") ? kindFilter === key.slice(5)
+                  : ticketFilter === key;
+                return (
                 <button
                   key={key}
                   type="button"
-                  className={`sb-tfilter-btn ${ticketFilter === key ? "sb-tfilter-btn--on" : ""}`}
-                  aria-pressed={ticketFilter === key}
-                  onClick={() => setTicketFilter(ticketFilter === key && key !== "all" ? "all" : key)}
+                  className={`sb-tfilter-btn ${on ? "sb-tfilter-btn--on" : ""}`}
+                  aria-pressed={on}
+                  onClick={() => {
+                    if (key === "all") { setKindFilter("all"); setTicketFilter("all"); }
+                    else if (key.startsWith("kind:")) setKindFilter(on ? "all" : key.slice(5) as "unread" | "groups");
+                    else setTicketFilter(on ? "all" : key);
+                  }}
                 >
                   {key.startsWith("label:") && <span className="sb-tfilter-dot" style={{ background: labelColor(text) }} />}
                   {text}
                 </button>
-              ))}
+                );
+              })}
             </div>
           )}
           {showArchived ? (
@@ -717,7 +775,7 @@ export default function Sidebar() {
             </button>
           )}
           {sortedConvs.length === 0 ? (
-            <p className="sb-empty">{ticketFilter !== "all" ? "No chats match this filter" : showArchived ? "No archived chats" : "No conversations yet"}</p>
+            <p className="sb-empty">{kindFilter === "unread" ? "You're all caught up" : filtered ? "No chats match this filter" : showArchived ? "No archived chats" : "No conversations yet"}</p>
           ) : (
             sortedConvs.map((conv) => {
               const name = getDisplayName(conv, userId);
@@ -1067,7 +1125,7 @@ export default function Sidebar() {
         .sb { height:100%;display:flex;flex-shrink:0;background:var(--ink);position:relative; }
         .sb-rail { width:76px;display:flex;flex-direction:column;align-items:center;padding:1rem 0 1rem;gap:1.25rem;flex-shrink:0; }
         .sb-rail-logo { width:42px;height:42px;border-radius:13px;background:#fff;padding:3px;box-shadow:0 6px 18px -6px rgba(0,0,0,0.5); }
-        .sb-rail-nav { display:flex;flex-direction:column;gap:0.4rem;align-items:center; }
+        .sb-rail-nav { display:flex;flex-direction:column;gap:0.4rem;align-items:center;flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:none;padding-top:2px; }
         .sb-rail-bottom { margin-top:auto;display:flex;flex-direction:column;gap:0.4rem;align-items:center; }
         .sb-rail-btn {
           position:relative;width:52px;height:52px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
@@ -1089,6 +1147,9 @@ export default function Sidebar() {
         .sb-rail-me:hover, .sb-rail-me[aria-expanded="true"] { box-shadow:0 0 0 2px var(--accent); }
         .sb-rail-me-status { position:absolute;right:-4px;bottom:-3px;font-size:0.8rem;line-height:1; }
 
+        .sb-rail-sep { display:block;width:28px;height:1px;background:var(--ink-line);margin:0.35rem auto; }
+        .sb-rail-btn--filter .sb-rail-label { max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+        .sb-rail-badge--soft { background:rgba(255,255,255,0.16);color:#fff; }
         .sb-panel {
           width:344px;display:flex;flex-direction:column;min-height:0;background:var(--bg-primary);
           border-radius:28px 0 0 28px;overflow:hidden;border-right:1px solid var(--border);

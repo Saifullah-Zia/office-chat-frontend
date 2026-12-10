@@ -7,7 +7,7 @@ import PollCard from "./PollCard";
 import Avatar from "./Avatar";
 import {
   FileText, Download, Check, CheckCheck, Copy, Reply, Edit2, Trash2,
-  Check as CheckIcon, X as XIcon, X, Pin, Star, Forward, Info, Flag, AlarmClock, ListTodo, MessagesSquare, Languages, Loader2, ChevronDown, Plus
+  Check as CheckIcon, X as XIcon, X, Pin, Star, Forward, Info, Flag, AlarmClock, ListTodo, MessagesSquare, Languages, Loader2, ChevronDown, Plus, Eye
 } from "lucide-react";
 import { RemindMeModal, CreateTaskModal } from "./PlannerModals";
 import ForwardModal from "./ForwardModal";
@@ -37,6 +37,8 @@ interface MessageBubbleProps {
    * above (keep the space so bubbles line up), "none" = 1:1 chat, where it's obvious who wrote it.
    */
   sender?: "show" | "continuation" | "none";
+  /** Groups: how many people (other than the sender) have seen this message. */
+  seenCount?: number;
 }
 
 function formatTime(isoString: string): string {
@@ -81,7 +83,7 @@ function MenuItem({ icon, label, onClick, danger }: { icon: ReactNode; label: st
   );
 }
 
-export default function MessageBubble({ message, isMine, onReply, onOpenThread, ack, sender = "show" }: MessageBubbleProps) {
+export default function MessageBubble({ message, isMine, onReply, onOpenThread, ack, sender = "show", seenCount }: MessageBubbleProps) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [ackListOpen, setAckListOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -589,41 +591,6 @@ export default function MessageBubble({ message, isMine, onReply, onOpenThread, 
           </div>
         )}
 
-        {/* Reaction Row */}
-        {!isDeleted && Object.keys(reactionsMap).length > 0 && (
-          <div className="mb-reaction-row">
-            {Object.entries(reactionsMap).map(([emoji, count]) => {
-              const hasMyReaction = reactionDetails.some(
-                (r) => r.userId === currentUserId && r.emoji === emoji
-              );
-
-              return (
-                <div key={emoji} className="mb-reaction-pill-group">
-                  <button
-                    type="button"
-                    className={`mb-reaction-pill ${hasMyReaction ? "mb-reaction-pill--mine" : ""}`}
-                    onClick={() => handleReact(emoji)}
-                    title={`Toggle ${emoji} reaction`}
-                  >
-                    {emoji} {count > 1 ? count : ""}
-                  </button>
-                  <button
-                    type="button"
-                    className="mb-reaction-info-btn"
-                    onClick={() => {
-                      setActiveEmojiTab(emoji);
-                      setShowReactionsModal(true);
-                    }}
-                    title="See who reacted"
-                  >
-                    🔍
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
         {/* Reactions Modal */}
         {showReactionsModal && (
           <div className="mb-rm-overlay" onClick={() => setShowReactionsModal(false)}>
@@ -707,8 +674,51 @@ export default function MessageBubble({ message, isMine, onReply, onOpenThread, 
           </div>
         )}
 
-        {/* Footer info: time, edited tag, status ticks */}
+        {/* Reactions + footer share one line: reactions on the left, time and status on the right */}
+        <div className={`mb-meta ${isMine ? "mb-meta--mine" : ""}`}>
+          {/* Reaction Row */}
+          {!isDeleted && Object.keys(reactionsMap).length > 0 && (
+            <div className="mb-reaction-row">
+              {Object.entries(reactionsMap).map(([emoji, count]) => {
+                const hasMyReaction = reactionDetails.some(
+                  (r) => r.userId === currentUserId && r.emoji === emoji
+                );
+
+                return (
+                  <div key={emoji} className="mb-reaction-pill-group">
+                    <button
+                      type="button"
+                      className={`mb-reaction-pill ${hasMyReaction ? "mb-reaction-pill--mine" : ""}`}
+                      onClick={() => handleReact(emoji)}
+                      title={`Toggle ${emoji} reaction`}
+                    >
+                      {emoji} {count > 1 ? count : ""}
+                    </button>
+                    <button
+                      type="button"
+                      className="mb-reaction-info-btn"
+                      onClick={() => {
+                        setActiveEmojiTab(emoji);
+                        setShowReactionsModal(true);
+                      }}
+                      title="See who reacted"
+                    >
+                      🔍
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+        {/* Footer info: seen count, time, edited tag, status ticks */}
         <div className={`mb-footer ${isMine ? "mb-footer--mine" : "mb-footer--theirs"}`}>
+          {seenCount !== undefined && !isDeleted && (
+            <button type="button" className="mb-seen" onClick={() => setIsInfoOpen(true)}
+              title={`Seen by ${seenCount}`} aria-label={`Seen by ${seenCount}. See who`}>
+              <Eye size={12} /> {seenCount}
+            </button>
+          )}
           {isEdited && !isDeleted && (
             <button type="button" className="mb-edited-tag" onClick={() => setHistoryOpen(true)} title="See edit history">(edited)</button>
           )}
@@ -723,6 +733,7 @@ export default function MessageBubble({ message, isMine, onReply, onOpenThread, 
               {isRead || isDelivered ? <CheckCheck size={14} /> : <Check size={14} />}
             </span>
           )}
+        </div>
         </div>
       </div>
 
@@ -1060,6 +1071,15 @@ export default function MessageBubble({ message, isMine, onReply, onOpenThread, 
           font-weight: 500; margin-top: 0.15rem; padding: 0 0.2rem;
         }
         .mb-footer--mine { justify-content: flex-end; }
+        .mb-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 0.6rem; margin-top: 0.2rem; }
+        .mb-meta .mb-reaction-row { margin-top: 0; }
+        .mb-meta .mb-footer { margin-top: 0; }
+        .mb-meta--mine { justify-content: flex-end; }
+        .mb-seen {
+          display: inline-flex; align-items: center; gap: 3px; background: none; border: none; padding: 0 0.15rem 0 0;
+          font: inherit; color: inherit; cursor: pointer; border-radius: 6px;
+        }
+        .mb-seen:hover { color: var(--accent); }
         .mb-footer--theirs { justify-content: flex-start; }
         .mb-edited-tag { font-style: italic; color: var(--text-muted); background: none; border: none; padding: 0; font-size: inherit; cursor: pointer; text-decoration: underline dotted; }
         .mb-ack { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.3rem; flex-wrap: wrap; }

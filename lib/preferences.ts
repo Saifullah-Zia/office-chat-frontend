@@ -119,3 +119,20 @@ export function isSoundEnabled(): boolean {
 export function setSoundEnabled(on: boolean) {
   write(SOUND_KEY, on ? null : "off");
 }
+
+// ── Chat details panel (wide desktop screens) ──
+const DETAILS_KEY = "office-chat-details-panel";
+/** Width at which the chat details panel sits beside the chat instead of covering it. */
+export const DETAILS_DOCK_MIN_WIDTH = 1280;
+
+/** Whether the details panel should open with a chat: on wide screens, unless the person closed it. */
+export function shouldOpenDetailsPanel(): boolean {
+  if (typeof window === "undefined" || window.innerWidth < DETAILS_DOCK_MIN_WIDTH) return false;
+  return read(DETAILS_KEY) !== "closed";
+}
+
+/** Remember the choice, but only when made on a wide screen (where the panel docks). */
+export function rememberDetailsPanel(open: boolean) {
+  if (typeof window === "undefined" || window.innerWidth < DETAILS_DOCK_MIN_WIDTH) return;
+  write(DETAILS_KEY, open ? null : "closed");
+}
